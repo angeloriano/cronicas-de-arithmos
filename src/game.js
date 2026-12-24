@@ -110,9 +110,27 @@ function saveState() {
 }
 
 // DOM Refs
+const stageWrap = document.getElementById('stage-wrap');
 const canvas = document.getElementById('game-canvas');
 const ctx = canvas.getContext('2d');
 ctx.imageSmoothingEnabled = false;
+
+const WORLD_W = MAP_COLS * DRAW_TILE; // 960
+const WORLD_H = MAP_ROWS * DRAW_TILE; // 576
+
+function resizeCanvas() {
+  if (!stageWrap) return;
+  const w = Math.max(320, stageWrap.clientWidth);
+  const h = Math.max(240, stageWrap.clientHeight);
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+    ctx.imageSmoothingEnabled = false;
+  }
+}
+
+window.addEventListener('resize', resizeCanvas);
+document.addEventListener('fullscreenchange', resizeCanvas);
 
 const elZoneBadge = document.getElementById('zone-badge');
 const elHearts = document.getElementById('hearts-container');
@@ -383,8 +401,21 @@ function drawTileSprite(img, sx, sy, sw, sh, dx, dy, dw, dh) {
 }
 
 function renderZone() {
+  resizeCanvas();
   const zone = ZONES[state.zone];
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Widescreen cover-scale + smooth clamped camera (zero black bars!)
+  const coverScale = Math.max(canvas.width / WORLD_W, canvas.height / WORLD_H);
+  const viewW = canvas.width / coverScale;
+  const viewH = canvas.height / coverScale;
+  const camX = Math.max(0, Math.min(WORLD_W - viewW, state.player.x - viewW / 2));
+  const camY = Math.max(0, Math.min(WORLD_H - viewH, state.player.y - viewH / 2));
+
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.scale(coverScale, coverScale);
+  ctx.translate(-camX, -camY);
 
   // 1. Base tiles
   for (let r = 0; r < MAP_ROWS; r++) {
@@ -595,6 +626,7 @@ function renderZone() {
     ctx.fillStyle = ft.color;
     ctx.fillText(ft.text, ft.x, ft.y);
   }
+  ctx.restore();
 }
 
 function drawEntity(item) {
@@ -2404,6 +2436,15 @@ btnAudio.addEventListener('click', () => {
   btnAudio.textContent = next ? 'Som: ON' : 'Som: OFF';
 });
 
+const btnFullscreen = document.getElementById('btn-fullscreen');
+btnFullscreen.addEventListener('click', () => {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  } else {
+    document.exitFullscreen().catch(() => {});
+  }
+});
+
 window.addEventListener('keydown', (e) => {
   if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
   keys[e.code] = true;
@@ -2474,6 +2515,7 @@ function gameLoop(now) {
 titleGradeSelect.value = state.gradeMode;
 heroNameInput.value = state.player.name || 'Aprendiz';
 heroTurmaInput.value = state.player.turma || '6º A';
+resizeCanvas();
 buildCreatorUI();
 updateHud();
 requestAnimationFrame(gameLoop);

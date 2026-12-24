@@ -31,24 +31,26 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
-body {
-  background: radial-gradient(circle at top, #27202b 0%, #120e14 80%);
+html, body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #0d0b0e;
   color: #f8f1e5;
   font-family: 'Segoe UI', system-ui, sans-serif;
-  min-height: 100vh;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  overflow-x: hidden;
   cursor: url('assets/complementos/kenney-ui/Cursor Pixel Pack/Tiles/tile_0024.png') 4 4, auto;
 }
 
 #app {
-  width: min(1060px, 98vw);
+  width: 100vw;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 8px;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
 }
 
 .pixel-panel {
@@ -71,8 +73,14 @@ body {
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
+  gap: 8px;
+  padding: 6px 14px;
+  width: 100%;
+  border-radius: 0;
+  border-left-width: 0;
+  border-right-width: 0;
+  border-top-width: 0;
+  flex-shrink: 0;
 }
 
 .hud-left, .hud-right, .hud-title-badge, .stats-pills {
@@ -155,12 +163,10 @@ select, input[type="text"] {
 
 #stage-wrap {
   position: relative;
+  flex: 1;
   width: 100%;
-  aspect-ratio: 960 / 576;
+  min-height: 0;
   background: #0d0b0e;
-  border: 3px solid var(--border-light);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
-  border-radius: 6px;
   overflow: hidden;
 }
 
