@@ -491,16 +491,16 @@ function updateHud() {
   const p = state.player;
   const z = ZONES[state.zone];
   const cls = HERO_CLASSES[p.classId] || HERO_CLASSES.adventurer;
-  elZoneBadge.textContent = z.name;
-  elExitsHint.textContent = z.exitsHint;
-  elHeroName.textContent = `${p.name} (${cls.name})`;
-  elHp.textContent = `HP ${p.hp}/${p.maxHp}`;
-  elAtk.textContent = `ATQ ${p.atk}`;
-  elDef.textContent = `DEF ${p.def}`;
-  elGold.textContent = `${p.gold} Ouro`;
+  if (elZoneBadge) elZoneBadge.textContent = z.name;
+  if (elExitsHint) elExitsHint.textContent = z.exitsHint;
+  if (elHeroName) elHeroName.textContent = `${p.name} (${cls.name})`;
+  if (elHp) elHp.textContent = `HP ${p.hp}/${p.maxHp}`;
+  if (elAtk) elAtk.textContent = `ATQ ${p.atk}`;
+  if (elDef) elDef.textContent = `DEF ${p.def}`;
+  if (elGold) elGold.textContent = `${p.gold} Ouro`;
   const sealsCount = state.seals.filter(Boolean).length;
-  elSeals.textContent = `Selos: ${sealsCount}/3`;
-  elGradeSelect.value = state.gradeMode;
+  if (elSeals) elSeals.textContent = `Selos: ${sealsCount}/3`;
+  if (elGradeSelect) elGradeSelect.value = state.gradeMode;
 
   elHearts.innerHTML = '';
   const totalHearts = 5;
