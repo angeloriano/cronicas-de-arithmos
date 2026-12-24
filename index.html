@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Crônicas de Arithmós — RPG Matemático (6º e 7º Ano)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Top HUD -->
+    <header id="top-hud" class="pixel-panel">
+      <div class="hud-left">
+        <div class="hud-title-badge">
+          <span class="game-logo">CRÔNICAS DE ARITHMÓS</span>
+          <span id="zone-badge" class="zone-pill">Vila de Numerália</span>
+        </div>
+        <div class="hearts-row" id="hearts-container" title="Pontos de Vida"></div>
+        <div class="stats-pills">
+          <span class="stat-pill" id="stat-hero-name">Herói</span>
+          <span class="stat-pill" id="stat-hp">HP 20/20</span>
+          <span class="stat-pill stat-atk" id="stat-atk">ATQ 6</span>
+          <span class="stat-pill stat-def" id="stat-def">DEF 2</span>
+          <span class="stat-pill stat-gold" id="stat-gold">20 Ouro</span>
+          <span class="stat-pill stat-seals" id="stat-seals">Selos: 0/3</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <label class="grade-select-wrap" for="grade-select">
+          <span>Série:</span>
+          <select id="grade-select">
+            <option value="6ano">6º Ano (EF2)</option>
+            <option value="7ano">7º Ano (EF2)</option>
+            <option value="8ano">8º Ano (EF2)</option>
+            <option value="9ano">9º Ano (EF2)</option>
+            <option value="1em">1º Ano (EM)</option>
+            <option value="2em">2º Ano (EM)</option>
+            <option value="3em">3º Ano (EM)</option>
+            <option value="misto">6º + 7º Ano</option>
+            <option value="misto_ef2">Todo EF2 (6º–9º)</option>
+            <option value="misto_em">Todo EM (1º–3º)</option>
+          </select>
+        </label>
+        <button id="btn-leaderboard" class="pixel-btn btn-small" title="Ranking e Colegas">Ranking</button>
+        <button id="btn-quests" class="pixel-btn btn-small" title="Diário de Missões">Missões</button>
+        <button id="btn-bag" class="pixel-btn btn-small" title="Mochila e Equipamentos">Mochila</button>
+        <button id="btn-report" class="pixel-btn btn-small" title="Relatório Pedagógico">Relatório</button>
+        <button id="btn-audio" class="pixel-btn btn-small" title="Ligar/Desligar Som">Som: ON</button>
+      </div>
+    </header>
+
+    <!-- Main Game Canvas Stage -->
+    <main id="stage-wrap">
+      <canvas id="game-canvas" width="960" height="576"></canvas>
+
+      <div id="quest-banner" class="pixel-panel-dark">
+        <strong>Missão:</strong> <span id="quest-text">Fale com Mestre Arquimedes na praça da vila.</span>
+      </div>
+
+      <div id="zone-exits-bar" class="pixel-panel-dark">
+        <span id="zone-exits-hint">Explore os 5 mapas: Vila, Taverna, Bosque, Cripta e Salão do Trono!</span>
+      </div>
+
+      <div id="interact-hint" class="hidden">
+        <span class="key-badge">E</span>
+        <span id="interact-label">Conversar</span>
+      </div>
+
+      <!-- Mobile / Touch Controls -->
+      <div id="touch-controls">
+        <div class="dpad">
+          <button class="dpad-btn up" data-dir="up">▲</button>
+          <button class="dpad-btn left" data-dir="left">◀</button>
+          <button class="dpad-btn down" data-dir="down">▼</button>
+          <button class="dpad-btn right" data-dir="right">▶</button>
+        </div>
+        <button id="btn-touch-action" class="pixel-btn touch-action-btn">Interagir (E)</button>
+      </div>
+    </main>
+
+    <!-- Title & Character Creator Overlay -->
+    <div id="overlay-title" class="modal-backdrop">
+      <div class="modal-card creator-card">
+        <div class="creator-header">
+          <div>
+            <h1>CRÔNICAS DE ARITHMÓS</h1>
+            <p class="subtitle">Personalize seu Herói · RPG de Matemática (6º e 7º Ano)</p>
+          </div>
+          <div class="creator-preview-box">
+            <canvas id="creator-preview-canvas" width="128" height="96"></canvas>
+            <span id="creator-class-stats" class="preview-stats">HP 22 · ATQ 6 · DEF 2</span>
+          </div>
+        </div>
+
+        <div class="creator-grid creator-grid-3">
+          <div class="creator-field">
+            <label for="hero-name-input"><strong>Nome do Aventureiro:</strong></label>
+            <input id="hero-name-input" type="text" maxlength="16" value="Aprendiz" placeholder="Seu nome..." />
+          </div>
+          <div class="creator-field">
+            <label for="hero-turma-input"><strong>Turma / Código:</strong></label>
+            <input id="hero-turma-input" type="text" maxlength="14" value="6º A" placeholder="Ex: 8º B, 1º EM" />
+          </div>
+          <div class="creator-field">
+            <label for="title-grade-select"><strong>Conteúdo Matemático:</strong></label>
+            <select id="title-grade-select">
+              <option value="misto">6º e 7º Ano (Misto)</option>
+              <option value="6ano">6º Ano (Naturais, Frações, %, Área)</option>
+              <option value="7ano">7º Ano (Inteiros, Equações, Razão)</option>
+              <option value="8ano">8º Ano (Potências, Álgebra, Sistemas)</option>
+              <option value="9ano">9º Ano (2º Grau, Pitágoras, Funções)</option>
+              <option value="1em">1º Ano EM (Funções, PA, Trig.)</option>
+              <option value="2em">2º Ano EM (PG, Combinatória, Log, Matrizes)</option>
+              <option value="3em">3º Ano EM (Geo. Analítica, Estatística)</option>
+              <option value="misto_ef2">Todo Fundamental 2 (6º ao 9º)</option>
+              <option value="misto_em">Todo Ensino Médio (1º ao 3º)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="creator-section">
+          <strong>Escolha sua Classe:</strong>
+          <div id="class-choices" class="choice-grid-4"></div>
+        </div>
+
+        <div class="creator-two-cols">
+          <div class="creator-section">
+            <strong>Estilo / Aura do Herói:</strong>
+            <div id="color-choices" class="color-swatches"></div>
+          </div>
+          <div class="creator-section">
+            <strong>Companheiro Pet (segue você!):</strong>
+            <div id="pet-choices" class="pet-grid"></div>
+          </div>
+        </div>
+
+        <div class="creator-footer">
+          <div class="title-controls-info">
+            <span><strong>WASD/Setas</strong>: Mover</span>
+            <span><strong>E/Espaço</strong>: Interagir e quebrar caixotes</span>
+          </div>
+          <div class="creator-btns">
+            <button id="btn-load-cloud" class="pixel-btn" title="Buscar seu progresso salvo pelo Nome + Turma">Buscar na Nuvem</button>
+            <button id="btn-continue-save" class="pixel-btn hidden">Continuar Jogo Salvo</button>
+            <button id="btn-start-game" class="pixel-btn btn-primary btn-large">Começar Aventura</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dialog / Station / Puzzle Modal -->
+    <div id="overlay-dialog" class="modal-backdrop hidden">
+      <div class="modal-card dialog-card">
+        <div class="dialog-header">
+          <canvas id="dialog-portrait" width="64" height="64"></canvas>
+          <div>
+            <h2 id="dialog-speaker">Personagem</h2>
+            <span id="dialog-role" class="role-tag">Vila de Numerália</span>
+          </div>
+          <button id="btn-close-dialog" class="pixel-btn btn-close">✕</button>
+        </div>
+        <div id="dialog-body" class="dialog-body"></div>
+        <div id="dialog-math-box" class="math-box hidden">
+          <div class="math-meta">
+            <span id="math-grade-badge" class="grade-pill">6º Ano</span>
+            <span id="math-topic-badge" class="topic-pill">Frações</span>
+            <button id="btn-dialog-hint" class="pixel-btn btn-small hint-scroll-btn hidden">📜 Usar Pergaminho da Dica</button>
+          </div>
+          <p id="math-prompt" class="math-prompt"></p>
+          <div id="math-expression" class="math-expression"></div>
+          <div id="math-options" class="math-options-grid"></div>
+          <div id="math-feedback" class="math-feedback hidden"></div>
+        </div>
+        <div id="dialog-actions" class="dialog-actions"></div>
+      </div>
+    </div>
+
+    <!-- Tactical Math Battle Modal -->
+    <div id="overlay-battle" class="modal-backdrop hidden">
+      <div class="modal-card battle-card" id="battle-card-box">
+        <div class="battle-top-bar">
+          <div>
+            <h2 id="battle-enemy-name">Esqueleto Sentinela</h2>
+            <span id="battle-enemy-topic" class="topic-pill">Números Inteiros</span>
+          </div>
+          <div class="combo-badge" id="battle-combo">Combo x1</div>
+        </div>
+
+        <div class="battle-arena">
+          <div class="combatant player-side">
+            <canvas id="battle-player-canvas" width="96" height="96"></canvas>
+            <div class="hp-bar-wrap">
+              <div class="hp-bar-fill player-hp" id="battle-player-hp-bar"></div>
+            </div>
+            <span id="battle-player-hp-text" class="hp-label">HP 20/20</span>
+            <div class="shield-indicator" id="battle-player-shield"></div>
+          </div>
+
+          <div class="battle-vs">
+            <canvas id="battle-vfx-canvas" width="128" height="96"></canvas>
+          </div>
+
+          <div class="combatant enemy-side">
+            <canvas id="battle-enemy-canvas" width="96" height="96"></canvas>
+            <div class="hp-bar-wrap">
+              <div class="hp-bar-fill enemy-hp" id="battle-enemy-hp-bar"></div>
+            </div>
+            <span id="battle-enemy-hp-text" class="hp-label">HP 18/18</span>
+            <div class="shield-indicator" id="battle-enemy-shield"></div>
+          </div>
+        </div>
+
+        <div id="battle-log" class="battle-log">Escolha sua ação tática!</div>
+
+        <!-- Step 1: Choose Tactic -->
+        <div id="battle-tactics" class="battle-tactics">
+          <button class="pixel-btn tactic-btn" data-tactic="strike">
+            <strong>⚔️ Golpe Preciso</strong>
+            <small>Dano padrão (ATQ) · Questão normal</small>
+          </button>
+          <button class="pixel-btn tactic-btn tactic-crit" data-tactic="critical">
+            <strong>🔥 Golpe Crítico</strong>
+            <small>Dano 2× + Explosão · Questão avançada</small>
+          </button>
+          <button class="pixel-btn tactic-btn tactic-guard" data-tactic="guard">
+            <strong>🛡️ Escudo + Contra-ataque</strong>
+            <small>Bloqueia golpe inimigo e revida</small>
+          </button>
+          <button class="pixel-btn tactic-btn tactic-heal" id="btn-battle-potion">
+            <strong>🧪 Poção / Suprimento</strong>
+            <small id="battle-potion-count">Recupera HP</small>
+          </button>
+        </div>
+
+        <!-- Step 2: Solve Math to Execute -->
+        <div id="battle-math-panel" class="math-box hidden">
+          <div class="math-meta">
+            <span id="battle-math-grade" class="grade-pill">7º Ano</span>
+            <span id="battle-math-topic" class="topic-pill">Equações</span>
+            <span id="battle-tactic-label" class="tactic-pill">Golpe Crítico</span>
+            <button id="btn-battle-hint" class="pixel-btn btn-small hint-scroll-btn hidden">📜 Usar Dica</button>
+          </div>
+          <p id="battle-math-prompt" class="math-prompt"></p>
+          <div id="battle-math-expression" class="math-expression"></div>
+          <div id="battle-math-options" class="math-options-grid"></div>
+          <div id="battle-math-feedback" class="math-feedback hidden"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Visual Inventory Modal -->
+    <div id="overlay-bag" class="modal-backdrop hidden">
+      <div class="modal-card bag-card">
+        <div class="dialog-header">
+          <div>
+            <h2>Mochila & Equipamentos</h2>
+            <span class="role-tag" id="bag-hero-summary">Equipamentos atuais e consumíveis</span>
+          </div>
+          <button id="btn-close-bag" class="pixel-btn btn-close">✕</button>
+        </div>
+        <div id="bag-equip-row" class="bag-equip-row"></div>
+        <div id="bag-items-grid" class="bag-items-grid"></div>
+        <div class="dialog-actions">
+          <button id="btn-ok-bag" class="pixel-btn btn-primary">Fechar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quest Log Modal -->
+    <div id="overlay-quests" class="modal-backdrop hidden">
+      <div class="modal-card bag-card">
+        <div class="dialog-header">
+          <div>
+            <h2>Diário de Missões</h2>
+            <span class="role-tag">Objetivos em Numerália, Taverna, Bosque e Cripta</span>
+          </div>
+          <button id="btn-close-quests" class="pixel-btn btn-close">✕</button>
+        </div>
+        <div id="quests-list" class="quests-list"></div>
+        <div class="dialog-actions">
+          <button id="btn-ok-quests" class="pixel-btn btn-primary">Voltar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Guild Leaderboard & Colleague Inspection Modal -->
+    <div id="overlay-leaderboard" class="modal-backdrop hidden">
+      <div class="modal-card bag-card">
+        <div class="dialog-header">
+          <div>
+            <h2>Mural da Guilda (Ranking & Colegas)</h2>
+            <span class="role-tag" id="leaderboard-mode-tag">Modo Local (salvo no navegador)</span>
+          </div>
+          <button id="btn-close-leaderboard" class="pixel-btn btn-close">✕</button>
+        </div>
+
+        <div class="leaderboard-toolbar">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <label for="leaderboard-filter"><strong>Filtrar turma:</strong></label>
+            <select id="leaderboard-filter">
+              <option value="all">Todas as turmas</option>
+            </select>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button id="btn-export-save" class="pixel-btn btn-small">Exportar Save</button>
+            <button id="btn-import-save" class="pixel-btn btn-small">Importar Save</button>
+            <button id="btn-cloud-config" class="pixel-btn btn-small">Nuvem (Professor)</button>
+          </div>
+        </div>
+
+        <div id="leaderboard-list" class="leaderboard-list"></div>
+        <div id="colleague-inspect-box" class="colleague-inspect-box hidden"></div>
+
+        <div id="cloud-config-box" class="cloud-config-box hidden">
+          <strong>Conectar Supabase (Banco na Nuvem Gratuito):</strong>
+          <p style="font-size:12px;color:#d6c8bc">Cole a URL do projeto e a chave <code>anon</code> do Supabase (use <code>supabase/schema.sql</code> para criar a tabela <code>rpg_students</code>).</p>
+          <input id="cloud-url-input" type="text" placeholder="https://SEU-PROJETO.supabase.co" />
+          <input id="cloud-key-input" type="text" placeholder="Chave anon pública do Supabase" />
+          <div style="display:flex;gap:8px;justify-content:flex-end">
+            <button id="btn-save-cloud" class="pixel-btn btn-small btn-primary">Salvar e Sincronizar</button>
+          </div>
+        </div>
+
+        <div class="dialog-actions">
+          <button id="btn-ok-leaderboard" class="pixel-btn btn-primary">Voltar ao Jogo</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Teacher / Student Performance Report Modal -->
+    <div id="overlay-report" class="modal-backdrop hidden">
+      <div class="modal-card report-card">
+        <div class="dialog-header">
+          <div>
+            <h2>Relatório Pedagógico (6º e 7º Ano)</h2>
+            <span class="role-tag">Desempenho em tempo real por conteúdo</span>
+          </div>
+          <button id="btn-close-report" class="pixel-btn btn-close">✕</button>
+        </div>
+        <div id="report-summary" class="report-summary"></div>
+        <div id="report-topics" class="report-topics"></div>
+        <div class="dialog-actions">
+          <button id="btn-reset-save" class="pixel-btn btn-danger">Novo Personagem / Reiniciar</button>
+          <button id="btn-ok-report" class="pixel-btn btn-primary">Voltar ao Jogo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="src/mathEngine.js"></script>
+  <script src="src/assets.js"></script>
+  <script src="src/world.js"></script>
+  <script src="src/cloudSync.js"></script>
+  <script src="src/game.js"></script>
+</body>
+</html>
