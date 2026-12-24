@@ -2,8 +2,11 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Crônicas de Arithmós — RPG Matemático (6º e 7º Ano)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#120c10" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Arithmós: A Lenda dos Selos — RPG Matemático</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -12,7 +15,7 @@
     <header id="top-hud" class="pixel-panel">
       <div class="hud-left">
         <div class="hud-title-badge">
-          <span class="game-logo">CRÔNICAS DE ARITHMÓS</span>
+          <span class="game-logo">ARITHMÓS</span>
           <span id="zone-badge" class="zone-pill">Vila de Numerália</span>
         </div>
         <div class="hearts-row" id="hearts-container" title="Pontos de Vida"></div>
@@ -22,7 +25,7 @@
           <span class="stat-pill stat-atk" id="stat-atk">ATQ 6</span>
           <span class="stat-pill stat-def" id="stat-def">DEF 2</span>
           <span class="stat-pill stat-gold" id="stat-gold">20 Ouro</span>
-          <span class="stat-pill stat-seals" id="stat-seals">Selos: 0/3</span>
+          <span class="stat-pill stat-seals">Selos: 0/3</span>
         </div>
       </div>
 
@@ -42,12 +45,12 @@
             <option value="misto_em">Todo EM (1º–3º)</option>
           </select>
         </label>
-        <button id="btn-leaderboard" class="pixel-btn btn-small" title="Ranking e Colegas">Ranking</button>
-        <button id="btn-quests" class="pixel-btn btn-small" title="Diário de Missões">Missões</button>
-        <button id="btn-bag" class="pixel-btn btn-small" title="Mochila e Equipamentos">Mochila</button>
-        <button id="btn-report" class="pixel-btn btn-small" title="Relatório Pedagógico">Relatório</button>
-        <button id="btn-audio" class="pixel-btn btn-small" title="Ligar/Desligar Som">Som: ON</button>
-        <button id="btn-fullscreen" class="pixel-btn btn-small" title="Alternar Tela Cheia">Tela Cheia</button>
+        <button id="btn-leaderboard" class="pixel-btn btn-small" title="Ranking e Colegas">🏆 <span class="btn-label">Ranking</span></button>
+        <button id="btn-quests" class="pixel-btn btn-small" title="Diário de Missões">📜 <span class="btn-label">Missões</span></button>
+        <button id="btn-bag" class="pixel-btn btn-small" title="Mochila e Equipamentos">🎒 <span class="btn-label">Mochila</span></button>
+        <button id="btn-report" class="pixel-btn btn-small" title="Relatório Pedagógico">📊 <span class="btn-label">Relatório</span></button>
+        <button id="btn-audio" class="pixel-btn btn-small" title="Ligar/Desligar Som">🔊 <span class="btn-label">Som: ON</span></button>
+        <button id="btn-fullscreen" class="pixel-btn btn-small" title="Alternar Tela Cheia">⛶ <span class="btn-label">Tela Cheia</span></button>
       </div>
     </header>
 
@@ -63,30 +66,71 @@
         <span id="zone-exits-hint">Explore os 5 mapas: Vila, Taverna, Bosque, Cripta e Salão do Trono!</span>
       </div>
 
-      <div id="interact-hint" class="hidden">
+      <div id="interact-hint" class="hidden" role="button" tabindex="0">
         <span class="key-badge">E</span>
         <span id="interact-label">Conversar</span>
       </div>
 
       <!-- Mobile / Touch Controls -->
       <div id="touch-controls">
-        <div class="dpad">
-          <button class="dpad-btn up" data-dir="up">▲</button>
-          <button class="dpad-btn left" data-dir="left">◀</button>
-          <button class="dpad-btn down" data-dir="down">▼</button>
-          <button class="dpad-btn right" data-dir="right">▶</button>
+        <div class="dpad" id="touch-dpad" aria-label="Controle direcional">
+          <button class="dpad-btn up" data-dir="up" aria-label="Cima">▲</button>
+          <button class="dpad-btn left" data-dir="left" aria-label="Esquerda">◀</button>
+          <div class="dpad-center"></div>
+          <button class="dpad-btn right" data-dir="right" aria-label="Direita">▶</button>
+          <button class="dpad-btn down" data-dir="down" aria-label="Baixo">▼</button>
         </div>
-        <button id="btn-touch-action" class="pixel-btn touch-action-btn">Interagir (E)</button>
+        <button id="btn-touch-action" class="pixel-btn touch-action-btn">Interagir</button>
       </div>
     </main>
 
+    <!-- Opening Presentation / Splash Screen -->
+    <div id="overlay-splash" class="modal-backdrop splash-backdrop">
+      <div class="modal-card splash-card">
+        <div class="splash-top-controls">
+          <span class="splash-edition-pill">📚 RPG Educacional · 6º Ano ao 3º EM</span>
+          <div class="splash-mini-btns">
+            <button id="btn-splash-audio" class="pixel-btn btn-small" title="Ligar/Desligar Som">🔊 Som</button>
+            <button id="btn-splash-fullscreen" class="pixel-btn btn-small" title="Tela Cheia">⛶</button>
+          </div>
+        </div>
+
+        <div class="splash-logo-block">
+          <div class="splash-crest">⚔️ 🛡️ 📐</div>
+          <h1 class="splash-title">ARITHMÓS</h1>
+          <div class="splash-ribbon">A LENDA DOS SELOS PERDIDOS</div>
+        </div>
+
+        <div class="splash-stage-wrap">
+          <canvas id="splash-canvas" width="640" height="190"></canvas>
+        </div>
+
+        <p class="splash-lore">
+          O Rei Sombrio <strong>Grak</strong> roubou os <strong>3 Selos do Conhecimento</strong>! Monte seu herói, adote um pet e use a matemática para restaurar o Reino de Numerália.
+        </p>
+
+        <div class="splash-features">
+          <span class="splash-feat-chip">🗺️ 6 Mapas & Arena</span>
+          <span class="splash-feat-chip">🧙 4 Classes & 6 Pets</span>
+          <span class="splash-feat-chip">🎣 Pesca & Mini-games</span>
+          <span class="splash-feat-chip">🏆 Ranking da Turma</span>
+        </div>
+
+        <div class="splash-actions">
+          <button id="btn-splash-continue" class="pixel-btn btn-primary btn-large hidden">⏩ Continuar Aventura</button>
+          <button id="btn-splash-play" class="pixel-btn btn-gold-cta btn-large">▶ Nova Aventura / Criar Herói</button>
+          <button id="btn-splash-ranking" class="pixel-btn">🏆 Ver Ranking da Turma</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Title & Character Creator Overlay -->
-    <div id="overlay-title" class="modal-backdrop">
+    <div id="overlay-title" class="modal-backdrop hidden">
       <div class="modal-card creator-card">
         <div class="creator-header">
           <div>
-            <h1>CRÔNICAS DE ARITHMÓS</h1>
-            <p class="subtitle">Personalize seu Herói · RPG de Matemática (6º e 7º Ano)</p>
+            <h1>ARITHMÓS: A LENDA DOS SELOS</h1>
+            <p class="subtitle">Crie seu Herói · Do 6º Ano ao 3º Ensino Médio</p>
           </div>
           <div class="creator-preview-box">
             <canvas id="creator-preview-canvas" width="128" height="96"></canvas>
@@ -142,8 +186,9 @@
             <span><strong>E/Espaço</strong>: Interagir e quebrar caixotes</span>
           </div>
           <div class="creator-btns">
+            <button id="btn-creator-back" class="pixel-btn" title="Voltar para a tela inicial">← Início</button>
             <button id="btn-load-cloud" class="pixel-btn" title="Buscar seu progresso salvo pelo Nome + Turma">Buscar na Nuvem</button>
-            <button id="btn-continue-save" class="pixel-btn hidden">Continuar Jogo Salvo</button>
+            <button id="btn-continue-save" class="pixel-btn hidden">Continuar Salvo</button>
             <button id="btn-start-game" class="pixel-btn btn-primary btn-large">Começar Aventura</button>
           </div>
         </div>
@@ -334,7 +379,7 @@
       <div class="modal-card report-card">
         <div class="dialog-header">
           <div>
-            <h2>Relatório Pedagógico (6º e 7º Ano)</h2>
+            <h2>Relatório Pedagógico (EF2 & EM)</h2>
             <span class="role-tag">Desempenho em tempo real por conteúdo</span>
           </div>
           <button id="btn-close-report" class="pixel-btn btn-close">✕</button>

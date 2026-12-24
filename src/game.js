@@ -147,6 +147,7 @@ const elInteractLabel = document.getElementById('interact-label');
 const elGradeSelect = document.getElementById('grade-select');
 
 // Overlays
+const overlaySplash = document.getElementById('overlay-splash');
 const overlayTitle = document.getElementById('overlay-title');
 const overlayDialog = document.getElementById('overlay-dialog');
 const overlayBattle = document.getElementById('overlay-battle');
@@ -154,6 +155,10 @@ const overlayBag = document.getElementById('overlay-bag');
 const overlayQuests = document.getElementById('overlay-quests');
 const overlayLeaderboard = document.getElementById('overlay-leaderboard');
 const overlayReport = document.getElementById('overlay-report');
+const splashCanvas = document.getElementById('splash-canvas');
+const btnSplashContinue = document.getElementById('btn-splash-continue');
+const btnTouchAction = document.getElementById('btn-touch-action');
+const touchDpad = document.getElementById('touch-dpad');
 
 // Creator refs
 const heroNameInput = document.getElementById('hero-name-input');
@@ -173,11 +178,30 @@ let draftCreator = {
 };
 
 const keys = {};
-let activeModal = 'title';
+let activeModal = 'splash';
+let leaderboardReturnModal = null;
 let animTime = 0;
 let lastFrameTime = performance.now();
 let nearestInteractable = null;
 const floatingTexts = [];
+
+function clearMovementKeys() {
+  keys.ArrowUp = false;
+  keys.ArrowDown = false;
+  keys.ArrowLeft = false;
+  keys.ArrowRight = false;
+  keys.KeyW = false;
+  keys.KeyS = false;
+  keys.KeyA = false;
+  keys.KeyD = false;
+  document.querySelectorAll('.dpad-btn').forEach((b) => b.classList.remove('active'));
+}
+
+function syncModalBodyState() {
+  const open = activeModal !== null;
+  document.body.classList.toggle('modal-open', open);
+  if (open) clearMovementKeys();
+}
 
 // Ambient weather particles (leaves / snow)
 const leaves = Array.from({ length: 18 }, (_, i) => ({
@@ -304,6 +328,132 @@ function refreshCreatorThumbnails() {
       cctx.drawImage(images.animals32, col * 32, row * 32, 32, 32, 0, 0, 32, 32);
     }
   });
+}
+
+function refreshSplashSaveState() {
+  if (!btnSplashContinue) return;
+  if (hasExistingSave && state && state.player) {
+    const sealsCount = Array.isArray(state.seals) ? state.seals.filter(Boolean).length : 0;
+    btnSplashContinue.textContent = `⏩ Continuar (${state.player.name} · ${sealsCount}/3 Selos)`;
+    btnSplashContinue.classList.remove('hidden');
+  } else {
+    btnSplashContinue.classList.add('hidden');
+  }
+}
+
+function renderSplashScene() {
+  if (activeModal !== 'splash' || !splashCanvas) return;
+  const sctx = splashCanvas.getContext('2d');
+  const W = splashCanvas.width;
+  const H = splashCanvas.height;
+  sctx.imageSmoothingEnabled = false;
+
+  // Twilight sky gradient
+  const sky = sctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#121024');
+  sky.addColorStop(0.55, '#2b2042');
+  sky.addColorStop(1, '#4c324a');
+  sctx.fillStyle = sky;
+  sctx.fillRect(0, 0, W, H);
+
+  // Twinkling pixel stars
+  for (let i = 0; i < 26; i++) {
+    const sx = (i * 97 + 19) % W;
+    const sy = (i * 43 + 11) % 98;
+    const tw = 0.45 + 0.55 * Math.sin(animTime * 2.5 + i);
+    sctx.fillStyle = `rgba(255, 240, 185, ${tw.toFixed(2)})`;
+    sctx.fillRect(sx, sy, i % 3 === 0 ? 3 : 2, i % 3 === 0 ? 3 : 2);
+  }
+
+  // Floating math runes in sky
+  const runes = ['π', '∑', '√x', 'a²+b²', '÷', '%', 'Δ', '∞'];
+  sctx.font = 'bold 14px monospace';
+  sctx.textAlign = 'center';
+  runes.forEach((r, idx) => {
+    const rx = 50 + idx * 78;
+    const ry = 34 + Math.sin(animTime * 1.7 + idx * 0.9) * 8 + (idx % 2) * 14;
+    sctx.fillStyle = 'rgba(245, 185, 66, 0.34)';
+    sctx.fillText(r, rx, ry);
+  });
+
+  // Distant pixel hills
+  sctx.fillStyle = '#202638';
+  sctx.beginPath();
+  sctx.moveTo(0, 134);
+  sctx.lineTo(110, 96);
+  sctx.lineTo(230, 128);
+  sctx.lineTo(360, 88);
+  sctx.lineTo(500, 124);
+  sctx.lineTo(640, 94);
+  sctx.lineTo(640, H);
+  sctx.lineTo(0, H);
+  sctx.closePath();
+  sctx.fill();
+
+  // Ground grass + dirt path
+  sctx.fillStyle = '#2f6a3c';
+  sctx.fillRect(0, 132, W, 58);
+  sctx.fillStyle = '#3f834a';
+  sctx.fillRect(0, 132, W, 8);
+  sctx.fillStyle = '#7b5839';
+  sctx.fillRect(0, 152, W, 22);
+  sctx.fillStyle = '#5a3d26';
+  sctx.fillRect(0, 174, W, 16);
+
+  // Scenery trees & bonfire
+  if (isImgReady(images.trees)) {
+    sctx.drawImage(images.trees, 0, 0, 48, 96, 16, 46, 56, 112);
+    sctx.drawImage(images.trees, 0, 0, 48, 96, 568, 42, 60, 120);
+  }
+  if (isImgReady(images.trees2)) {
+    sctx.drawImage(images.trees2, 0, 0, 48, 96, 396, 50, 52, 104);
+  }
+  if (isImgReady(images.bonfire)) {
+    const bf = Math.floor(animTime * 8) % 4;
+    sctx.drawImage(images.bonfire, bf * 32, 0, 32, 32, 286, 122, 42, 42);
+  }
+
+  // Hero party (left to center)
+  const f4 = Math.floor(animTime * 6) % 4;
+  const f6 = Math.floor(animTime * 9) % 6;
+  if (isImgReady(images.heroRunSide)) {
+    sctx.drawImage(images.heroRunSide, f6 * 64, 0, 64, 64, 86, 98, 82, 82);
+  }
+  if (isImgReady(images.npcWizardRun)) {
+    sctx.drawImage(images.npcWizardRun, f6 * 64, 0, 64, 64, 146, 98, 82, 82);
+  }
+  if (isImgReady(images.npcKnightRun)) {
+    sctx.drawImage(images.npcKnightRun, f6 * 64, 0, 64, 64, 202, 98, 82, 82);
+  }
+  if (isImgReady(images.animals32)) {
+    const hop = Math.abs(Math.sin(animTime * 4.5)) * 4;
+    sctx.drawImage(images.animals32, 1 * 32, 1 * 32, 32, 32, 64, 140 - hop, 32, 32);
+    sctx.drawImage(images.animals32, 4 * 32, 0 * 32, 32, 32, 252, 142 - hop * 0.7, 30, 30);
+  }
+
+  // Floating Golden Seal & guardians on right
+  const sealBob = Math.sin(animTime * 3) * 5;
+  sctx.fillStyle = 'rgba(255, 214, 92, 0.24)';
+  sctx.beginPath();
+  sctx.arc(386, 120 + sealBob, 22, 0, Math.PI * 2);
+  sctx.fill();
+  if (isImgReady(images.items32)) {
+    sctx.drawImage(images.items32, 0 * 32, 19 * 32, 32, 32, 370, 104 + sealBob, 32, 32);
+  }
+  if (isImgReady(images.mobOrcWarrior)) {
+    sctx.save();
+    sctx.translate(490, 0);
+    sctx.scale(-1, 1);
+    sctx.drawImage(images.mobOrcWarrior, f4 * 32, 0, 32, 32, 0, 124, 46, 46);
+    sctx.restore();
+  }
+  if (isImgReady(images.mobSkeletonMage)) {
+    sctx.save();
+    sctx.translate(544, 0);
+    sctx.scale(-1, 1);
+    sctx.drawImage(images.mobSkeletonMage, f4 * 32, 0, 32, 32, 0, 122, 46, 46);
+    sctx.restore();
+  }
 }
 
 function renderCreatorPreview() {
@@ -849,8 +999,7 @@ function updatePlayer(dt) {
   }
   nearestInteractable = best;
   if (best) {
-    elInteractHint.classList.remove('hidden');
-    elInteractLabel.textContent =
+    const labelText =
       best.type === 'enemy' ? `Desafiar ${best.name}`
       : best.type === 'breakable' ? `Abrir ${best.name}`
       : best.type === 'mini_fish' ? 'Pescar no Rio'
@@ -863,8 +1012,27 @@ function updatePlayer(dt) {
       : best.type.startsWith('exit_to_') ? best.name
       : best.type.startsWith('treasure_') ? `Abrir ${best.name}`
       : `Interagir: ${best.name}`;
+    elInteractHint.classList.remove('hidden');
+    elInteractLabel.textContent = labelText;
+    if (btnTouchAction) {
+      btnTouchAction.classList.add('touch-ready');
+      btnTouchAction.classList.remove('touch-idle');
+      btnTouchAction.textContent =
+        best.type === 'enemy' ? '⚔️ Desafiar'
+        : best.type === 'breakable' ? '📦 Quebrar'
+        : best.type === 'mini_fish' ? '🎣 Pescar'
+        : best.type === 'mini_farm' ? '🌱 Regar'
+        : best.type.startsWith('treasure_') ? '💎 Abrir'
+        : best.type.startsWith('door_') || best.type.startsWith('gate_') || best.type.startsWith('stairs_') || best.type.startsWith('travel_') || best.type.startsWith('exit_') ? '🚪 Entrar'
+        : '💬 Falar';
+    }
   } else {
     elInteractHint.classList.add('hidden');
+    if (btnTouchAction) {
+      btnTouchAction.classList.remove('touch-ready');
+      btnTouchAction.classList.add('touch-idle');
+      btnTouchAction.textContent = 'Interagir';
+    }
   }
 }
 
@@ -2308,9 +2476,15 @@ document.getElementById('btn-quests').addEventListener('click', () => { audio.pl
 document.getElementById('btn-close-quests').addEventListener('click', () => { overlayQuests.classList.add('hidden'); activeModal = null; });
 document.getElementById('btn-ok-quests').addEventListener('click', () => { overlayQuests.classList.add('hidden'); activeModal = null; });
 
-document.getElementById('btn-leaderboard').addEventListener('click', () => { audio.playSfx('click', 0.4); openLeaderboard(); });
-document.getElementById('btn-close-leaderboard').addEventListener('click', () => { overlayLeaderboard.classList.add('hidden'); activeModal = null; });
-document.getElementById('btn-ok-leaderboard').addEventListener('click', () => { overlayLeaderboard.classList.add('hidden'); activeModal = null; });
+function closeLeaderboardModal() {
+  overlayLeaderboard.classList.add('hidden');
+  activeModal = leaderboardReturnModal;
+  leaderboardReturnModal = null;
+}
+
+document.getElementById('btn-leaderboard').addEventListener('click', () => { audio.playSfx('click', 0.4); leaderboardReturnModal = null; openLeaderboard(); });
+document.getElementById('btn-close-leaderboard').addEventListener('click', closeLeaderboardModal);
+document.getElementById('btn-ok-leaderboard').addEventListener('click', closeLeaderboardModal);
 
 document.getElementById('btn-cloud-config').addEventListener('click', () => {
   const box = document.getElementById('cloud-config-box');
@@ -2429,21 +2603,62 @@ elGradeSelect.addEventListener('change', (e) => {
   audio.playSfx('tap', 0.4);
 });
 
-const btnAudio = document.getElementById('btn-audio');
-btnAudio.addEventListener('click', () => {
-  const next = !audio.enabled;
-  audio.setEnabled(next);
-  btnAudio.textContent = next ? 'Som: ON' : 'Som: OFF';
+document.getElementById('btn-splash-play').addEventListener('click', () => {
+  audio.playSfx('click', 0.5);
+  overlaySplash.classList.add('hidden');
+  buildCreatorUI();
+  overlayTitle.classList.remove('hidden');
+  activeModal = 'title';
 });
 
+if (btnSplashContinue) {
+  btnSplashContinue.addEventListener('click', () => {
+    overlaySplash.classList.add('hidden');
+    overlayTitle.classList.add('hidden');
+    activeModal = null;
+    updateHud();
+    audio.playSfx('powerUp', 0.5);
+    audio.playBgm(ZONES[state.zone].bgm, 0.24);
+  });
+}
+
+document.getElementById('btn-splash-ranking').addEventListener('click', () => {
+  audio.playSfx('click', 0.4);
+  leaderboardReturnModal = 'splash';
+  openLeaderboard();
+});
+
+document.getElementById('btn-creator-back').addEventListener('click', () => {
+  audio.playSfx('click', 0.4);
+  overlayTitle.classList.add('hidden');
+  refreshSplashSaveState();
+  overlaySplash.classList.remove('hidden');
+  activeModal = 'splash';
+});
+
+const btnAudio = document.getElementById('btn-audio');
+const btnSplashAudio = document.getElementById('btn-splash-audio');
+function toggleAudio() {
+  const next = !audio.enabled;
+  audio.setEnabled(next);
+  btnAudio.innerHTML = next ? '🔊 <span class="btn-label">Som: ON</span>' : '🔇 <span class="btn-label">Som: OFF</span>';
+  if (btnSplashAudio) btnSplashAudio.textContent = next ? '🔊 Som' : '🔇 Mudo';
+}
+btnAudio.addEventListener('click', toggleAudio);
+if (btnSplashAudio) btnSplashAudio.addEventListener('click', toggleAudio);
+
 const btnFullscreen = document.getElementById('btn-fullscreen');
-btnFullscreen.addEventListener('click', () => {
+const btnSplashFullscreen = document.getElementById('btn-splash-fullscreen');
+function toggleFullscreen() {
   if (!document.fullscreenElement) {
     document.documentElement.requestFullscreen().catch(() => {});
   } else {
     document.exitFullscreen().catch(() => {});
   }
-});
+}
+btnFullscreen.addEventListener('click', toggleFullscreen);
+if (btnSplashFullscreen) btnSplashFullscreen.addEventListener('click', toggleFullscreen);
+window.addEventListener('orientationchange', () => { setTimeout(resizeCanvas, 120); });
 
 window.addEventListener('keydown', (e) => {
   if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
@@ -2455,7 +2670,7 @@ window.addEventListener('keydown', (e) => {
     if (activeModal === 'dialog') closeDialog();
     else if (activeModal === 'bag') { overlayBag.classList.add('hidden'); activeModal = null; }
     else if (activeModal === 'quests') { overlayQuests.classList.add('hidden'); activeModal = null; }
-    else if (activeModal === 'leaderboard') { overlayLeaderboard.classList.add('hidden'); activeModal = null; }
+    else if (activeModal === 'leaderboard') closeLeaderboardModal();
     else if (activeModal === 'report') { overlayReport.classList.add('hidden'); activeModal = null; }
   }
 });
@@ -2463,26 +2678,89 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('keyup', (e) => {
   keys[e.code] = false;
 });
-
-document.querySelectorAll('.dpad-btn').forEach((btn) => {
-  const codeMap = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
-  const code = codeMap[btn.dataset.dir];
-  const press = (ev) => { ev.preventDefault(); keys[code] = true; };
-  const release = (ev) => { ev.preventDefault(); keys[code] = false; };
-  btn.addEventListener('pointerdown', press);
-  btn.addEventListener('pointerup', release);
-  btn.addEventListener('pointerleave', release);
-  btn.addEventListener('pointercancel', release);
+window.addEventListener('blur', clearMovementKeys);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) clearMovementKeys();
 });
 
-document.getElementById('btn-touch-action').addEventListener('click', () => {
-  if (!activeModal && nearestInteractable) interactWith(nearestInteractable);
-});
+// Detect touch devices (including tablets reporting desktop UA)
+function markTouchDevice(e) {
+  if (!e || e.pointerType === 'touch' || e.type === 'touchstart') {
+    document.body.classList.add('touch-active');
+  }
+}
+window.addEventListener('pointerdown', markTouchDevice, { passive: true });
+window.addEventListener('touchstart', markTouchDevice, { passive: true, once: true });
+
+// Slide-capable 8-way touch D-pad
+let activeDpadPointerId = null;
+function applyDpadVector(clientX, clientY) {
+  if (!touchDpad) return;
+  const rect = touchDpad.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const dx = clientX - cx;
+  const dy = clientY - cy;
+  const dead = rect.width * 0.12;
+  const up = dy < -dead;
+  const down = dy > dead;
+  const left = dx < -dead;
+  const right = dx > dead;
+  keys.ArrowUp = up;
+  keys.ArrowDown = down;
+  keys.ArrowLeft = left;
+  keys.ArrowRight = right;
+  touchDpad.querySelectorAll('.dpad-btn').forEach((btn) => {
+    const d = btn.dataset.dir;
+    const isOn = (d === 'up' && up) || (d === 'down' && down) || (d === 'left' && left) || (d === 'right' && right);
+    btn.classList.toggle('active', isOn);
+  });
+}
+
+if (touchDpad) {
+  touchDpad.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    activeDpadPointerId = e.pointerId;
+    if (touchDpad.setPointerCapture) {
+      try { touchDpad.setPointerCapture(e.pointerId); } catch {}
+    }
+    applyDpadVector(e.clientX, e.clientY);
+  });
+  touchDpad.addEventListener('pointermove', (e) => {
+    if (activeDpadPointerId !== e.pointerId) return;
+    e.preventDefault();
+    applyDpadVector(e.clientX, e.clientY);
+  });
+  const endDpad = (e) => {
+    if (activeDpadPointerId !== e.pointerId) return;
+    e.preventDefault();
+    activeDpadPointerId = null;
+    clearMovementKeys();
+  };
+  touchDpad.addEventListener('pointerup', endDpad);
+  touchDpad.addEventListener('pointercancel', endDpad);
+  touchDpad.addEventListener('lostpointercapture', () => {
+    activeDpadPointerId = null;
+    clearMovementKeys();
+  });
+}
+
+if (btnTouchAction) {
+  btnTouchAction.addEventListener('click', () => {
+    if (!activeModal && nearestInteractable) interactWith(nearestInteractable);
+  });
+}
+if (elInteractHint) {
+  elInteractHint.addEventListener('click', () => {
+    if (!activeModal && nearestInteractable) interactWith(nearestInteractable);
+  });
+}
 
 function gameLoop(now) {
   const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
   lastFrameTime = now;
   animTime += dt;
+  syncModalBodyState();
 
   for (const lf of leaves) {
     lf.x = (lf.x + lf.vx * dt) % 960;
@@ -2509,6 +2787,7 @@ function gameLoop(now) {
   renderZone();
   renderBattleSprites();
   renderCreatorPreview();
+  renderSplashScene();
   requestAnimationFrame(gameLoop);
 }
 
@@ -2516,8 +2795,10 @@ titleGradeSelect.value = state.gradeMode;
 heroNameInput.value = state.player.name || 'Aprendiz';
 heroTurmaInput.value = state.player.turma || '6º A';
 resizeCanvas();
+refreshSplashSaveState();
 buildCreatorUI();
 updateHud();
+syncModalBodyState();
 requestAnimationFrame(gameLoop);
 
 loadAllImages().then((loaded) => {
