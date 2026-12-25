@@ -2,7 +2,7 @@
 const {
   loadAllImages, AudioEngine,
   ZONES, DRAW_TILE, MAP_COLS, MAP_ROWS,
-  HERO_CLASSES, HERO_COLORS, PET_OPTIONS, ITEMS_META,
+  HERO_CLASSES, HERO_COLORS, PET_OPTIONS, ITEMS_META, RARITIES, RELIC_KEYS,
   generateMathQuestion, TOPICS, CloudSync,
 } = globalThis.Arithmos;
 
@@ -35,6 +35,7 @@ function defaultState() {
       swordLevel: 1,
       shieldLevel: 1,
       ring: null,
+      relics: [],
       items: {
         potionRed: 2,
         potionGreen: 0,
@@ -89,6 +90,7 @@ function loadState() {
       player: {
         ...def.player,
         ...(parsed.player || {}),
+        relics: Array.isArray(parsed.player && parsed.player.relics) ? parsed.player.relics : [],
         items: { ...def.player.items, ...((parsed.player && parsed.player.items) || {}) },
       },
       stats: { ...def.stats, ...(parsed.stats || {}) },
@@ -96,6 +98,53 @@ function loadState() {
   } catch {
     return defaultState();
   }
+}
+
+function grantRelic(key, showFloat = true) {
+  if (!state.player.relics) state.player.relics = [];
+  if (state.player.relics.includes(key)) return false;
+  state.player.relics.push(key);
+  if (key === 'steelArmor') state.player.def += 1;
+  if (key === 'solarAmulet') state.player.atk += 2;
+  if (showFloat && ITEMS_META[key]) {
+    addFloatingText(state.player.x, state.player.y - 34, `🏺 ${ITEMS_META[key].name}!`, '#ffd15c');
+  }
+  return true;
+}
+
+function syncUnlockedRelics() {
+  if (!state.player.relics) state.player.relics = [];
+  if (state.gateUnlocked) grantRelic('tomeEuler', false);
+  if (state.player.shieldLevel >= 2 || (state.defeatedEnemies && state.defeatedEnemies.includes('mob_golem'))) {
+    grantRelic('steelArmor', false);
+  }
+  if (state.frostChestOpened) grantRelic('icePrism', false);
+  if (state.seals && state.seals[2]) grantRelic('solarAmulet', false);
+  if (state.arenaWins > 0) grantRelic('arenaTrophy', false);
+  if (state.seals && state.seals.every(Boolean)) grantRelic('crownSeal', false);
+}
+
+function equipDiamondRing() {
+  const p = state.player;
+  if (p.ring === 'diamondRing') return false;
+  if (p.ring === 'rubyRing') {
+    p.atk += 1;
+    p.def += 2;
+    p.maxHp += 6;
+    p.hp += 6;
+  } else if (p.ring === 'emeraldRing') {
+    p.atk += 3;
+    p.def += 1;
+    p.maxHp += 2;
+    p.hp += 2;
+  } else {
+    p.atk += 3;
+    p.def += 2;
+    p.maxHp += 6;
+    p.hp += 6;
+  }
+  p.ring = 'diamondRing';
+  return true;
 }
 
 function saveState() {
@@ -1427,6 +1476,7 @@ function interactWith(item) {
                 state.player.def += 1;
                 state.player.maxHp += 4;
                 state.player.hp = Math.min(state.player.maxHp, state.player.hp + 4);
+                grantRelic('steelArmor');
                 audio.playSfx('metalHit', 0.55);
                 updateHud();
                 saveState();
@@ -1502,28 +1552,53 @@ function interactWith(item) {
   }
 
   if (item.type === 'npc_shop') {
+    const shopActions = [
+      {
+        label: 'Poção Vermelha (10 Ouro)',
+        primary: true,
+        onClick: () => buyWithDiscount('potionRed', 10, 'Poção Vermelha'),
+      },
+      {
+        label: 'Elixir da Razão +22 HP (18 Ouro)',
+        onClick: () => buyWithDiscount('potionGreen', 18, 'Elixir da Razão'),
+      },
+      {
+        label: 'Pergaminho da Dica (12 Ouro)',
+        onClick: () => buyWithDiscount('scroll', 12, 'Pergaminho da Dica'),
+      },
+    ];
+    if (state.player.ring !== 'diamondRing') {
+      shopActions.push({
+        label: '💍 Anel do Infinito [Lendário] (90 Ouro)',
+        onClick: () => {
+          if (state.player.gold < 90) {
+            dialogBody.innerHTML = '<p>Você precisa de <strong>90 Ouro</strong> para comprar o lendário <strong>Anel do Infinito</strong>!</p>';
+            return;
+          }
+          startDialogChallenge({
+            topics: ['porcentagem', 'equacoes'],
+            difficulty: 2,
+            onSuccess: () => {
+              state.player.gold -= 90;
+              equipDiamondRing();
+              audio.playSfx('powerUp', 0.6);
+              updateHud();
+              saveState();
+              addFloatingText(state.player.x, state.player.y - 28, '💍 Anel Lendário!', '#ffd15c');
+            },
+          });
+        },
+      });
+    }
+    shopActions.push({ label: 'Sair', onClick: closeDialog });
+
     openDialog({
       speaker: item.name,
       role: item.role,
       sprite: item.sprite,
       frameSize: 64,
       bodyHtml: '<p>Bem-vindo à <strong>Taverna O Número de Ouro</strong>! Acerte meu cálculo de <strong>porcentagem</strong> para comprar com desconto especial!</p>',
-      actions: [
-        {
-          label: 'Poção Vermelha (10 Ouro)',
-          primary: true,
-          onClick: () => buyWithDiscount('potionRed', 10, 'Poção Vermelha'),
-        },
-        {
-          label: 'Elixir da Razão +22 HP (18 Ouro)',
-          onClick: () => buyWithDiscount('potionGreen', 18, 'Elixir da Razão'),
-        },
-        {
-          label: 'Pergaminho da Dica (12 Ouro)',
-          onClick: () => buyWithDiscount('scroll', 12, 'Pergaminho da Dica'),
-        },
-        { label: 'Sair', onClick: closeDialog },
-      ],
+      actions: shopActions,
     });
     return;
   }
@@ -1586,7 +1661,7 @@ function interactWith(item) {
       speaker: item.name,
       role: item.role,
       sprite: null,
-      bodyHtml: '<p>O Baú de Cristal guarda <strong>+1 Elixir da Razão (+22 HP)</strong> e <strong>+30 Ouro</strong>!</p>',
+      bodyHtml: '<p>O Baú de Cristal guarda a relíquia épica <strong>Prisma Congelado</strong>, <strong>+1 Elixir da Razão (+22 HP)</strong> e <strong>+30 Ouro</strong>!</p>',
       actions: [
         {
           label: 'Abrir Baú',
@@ -1598,6 +1673,7 @@ function interactWith(item) {
                 state.frostChestOpened = true;
                 state.player.items.potionGreen += 1;
                 state.player.gold += 30;
+                grantRelic('icePrism');
                 audio.playSfx('coin', 0.6);
                 updateHud();
                 saveState();
@@ -1627,6 +1703,7 @@ function interactWith(item) {
               topics: ['multiplos'],
               onSuccess: () => {
                 state.gateUnlocked = true;
+                grantRelic('tomeEuler');
                 audio.playSfx('door', 0.6);
                 updateHud();
                 saveState();
@@ -1680,9 +1757,13 @@ function interactWith(item) {
                 state.chestOpened = true;
                 state.player.gold += 25;
                 state.player.items.scroll += 1;
-                if (state.player.ring !== 'rubyRing') {
+                if (state.player.ring !== 'rubyRing' && state.player.ring !== 'diamondRing') {
+                  if (state.player.ring === 'emeraldRing') {
+                    state.player.atk += 2;
+                  } else {
+                    state.player.atk += 2;
+                  }
                   state.player.ring = 'rubyRing';
-                  state.player.atk += 2;
                 }
                 audio.playSfx('coin', 0.6);
                 updateHud();
@@ -2213,11 +2294,17 @@ function handleBattleVictory() {
   state.player.gold += totalGold;
   if (e.isArena) {
     state.arenaWins += 1;
+    grantRelic('arenaTrophy');
   } else if (!state.defeatedEnemies.includes(e.id)) {
     state.defeatedEnemies.push(e.id);
+    if (e.id === 'mob_golem') grantRelic('steelArmor');
   }
   if (e.sealIndex !== null && e.sealIndex !== undefined) {
     state.seals[e.sealIndex] = true;
+    if (e.sealIndex === 2) grantRelic('solarAmulet');
+  }
+  if (state.seals.every(Boolean)) {
+    grantRelic('crownSeal');
   }
   audio.playSfx('coin', 0.6);
   audio.playSfx('powerUp', 0.5);
@@ -2262,33 +2349,77 @@ function handleBattleDefeat() {
 function openBag() {
   if (activeModal === 'battle') return;
   activeModal = 'bag';
+  syncUnlockedRelics();
   const p = state.player;
   const cls = HERO_CLASSES[p.classId] || HERO_CLASSES.adventurer;
+  const gear = CloudSync.getGearSummary(state);
   document.getElementById('bag-hero-summary').textContent = `${p.name} · ${cls.title} · ${p.gold} Ouro`;
 
-  const swordKey = p.swordLevel >= 3 ? 'sword3' : p.swordLevel === 2 ? 'sword2' : 'sword1';
-  const shieldKey = p.shieldLevel >= 2 ? 'shield2' : 'shield1';
-  const ringKey = p.ring || 'emeraldRing';
+  const powerBarEl = document.getElementById('bag-power-bar');
+  if (powerBarEl) {
+    powerBarEl.innerHTML = `
+      <div>⚡ <strong>Poder Total dos Itens:</strong> <span style="color:#ffd15c;font-weight:800">${gear.gearPower} pts</span></div>
+      <div>Maior Raridade: <span class="rarity-tag rarity-${gear.bestRarity.id}">${gear.bestRarity.label}</span></div>
+    `;
+  }
+
+  const swordKey = CloudSync.getSwordKey(p.swordLevel);
+  const shieldKey = CloudSync.getShieldKey(p.shieldLevel);
+  const ringKey = p.ring || null;
 
   const equipEl = document.getElementById('bag-equip-row');
   equipEl.innerHTML = '';
   const slots = [
-    { key: swordKey, title: `Espada Nv.${p.swordLevel}`, sub: `ATQ ${p.atk}` },
-    { key: shieldKey, title: `Escudo Nv.${p.shieldLevel}`, sub: `DEF ${p.def}` },
-    { key: ringKey, title: p.ring ? ITEMS_META[p.ring].name : 'Sem Anel', sub: p.ring ? ITEMS_META[p.ring].desc : 'Ache em baús!' },
+    { key: swordKey, title: `${ITEMS_META[swordKey].name} (Nv.${p.swordLevel})`, sub: `ATQ ${p.atk} · +${ITEMS_META[swordKey].power} Poder` },
+    { key: shieldKey, title: `${ITEMS_META[shieldKey].name} (Nv.${p.shieldLevel})`, sub: `DEF ${p.def} · +${ITEMS_META[shieldKey].power} Poder` },
+    ringKey
+      ? { key: ringKey, title: ITEMS_META[ringKey].name, sub: `${ITEMS_META[ringKey].desc} · +${ITEMS_META[ringKey].power} Poder` }
+      : { key: 'emeraldRing', locked: true, title: 'Sem Anel', sub: 'Ache em baús ou na Taverna!' },
   ];
   for (const sl of slots) {
+    const meta = ITEMS_META[sl.key] || {};
+    const rarity = RARITIES[meta.rarity] || RARITIES.comum;
     const div = document.createElement('div');
     div.className = 'equip-slot';
+    if (!sl.locked) div.dataset.rarity = rarity.id;
     const c = document.createElement('canvas');
     c.width = 36;
     c.height = 36;
-    drawItemIconToCanvas(c, sl.key, 36);
+    if (!sl.locked) drawItemIconToCanvas(c, sl.key, 36);
     div.appendChild(c);
     const txt = document.createElement('div');
-    txt.innerHTML = `<strong>${sl.title}</strong><br><small style="color:#d6c8bc">${sl.sub}</small>`;
+    const tag = sl.locked ? '' : `<span class="rarity-tag rarity-${rarity.id}">${rarity.label}</span>`;
+    txt.innerHTML = `${tag}<strong>${sl.title}</strong><br><small style="color:#d6c8bc">${sl.sub}</small>`;
     div.appendChild(txt);
     equipEl.appendChild(div);
+  }
+
+  const relicsEl = document.getElementById('bag-relics-grid');
+  const relicCountEl = document.getElementById('bag-relic-count');
+  if (relicsEl) {
+    const owned = p.relics || [];
+    if (relicCountEl) relicCountEl.textContent = `${owned.length}/${RELIC_KEYS.length}`;
+    relicsEl.innerHTML = '';
+    for (const rKey of RELIC_KEYS) {
+      const meta = ITEMS_META[rKey];
+      const rarity = RARITIES[meta.rarity] || RARITIES.raro;
+      const unlocked = owned.includes(rKey);
+      const card = document.createElement('div');
+      card.className = `relic-card ${unlocked ? '' : 'locked'}`;
+      if (unlocked) card.dataset.rarity = rarity.id;
+      const c = document.createElement('canvas');
+      c.width = 32;
+      c.height = 32;
+      drawItemIconToCanvas(c, rKey, 32);
+      card.appendChild(c);
+      const info = document.createElement('div');
+      info.innerHTML = `
+        <div><span class="rarity-tag rarity-${rarity.id}">${rarity.label}</span><strong>${unlocked ? meta.name : '???'}</strong></div>
+        <small style="color:#c7b8ac">${meta.desc} (${meta.power} pts)</small>
+      `;
+      card.appendChild(info);
+      relicsEl.appendChild(card);
+    }
   }
 
   const gridEl = document.getElementById('bag-items-grid');
@@ -2303,8 +2434,10 @@ function openBag() {
   for (const cons of consumables) {
     const qty = p.items[cons.key] || 0;
     const meta = ITEMS_META[cons.key];
+    const rarity = RARITIES[meta.rarity] || RARITIES.comum;
     const card = document.createElement('div');
     card.className = 'bag-item-card';
+    if (qty > 0) card.dataset.rarity = rarity.id;
     const left = document.createElement('div');
     left.className = 'bag-item-info';
     const c = document.createElement('canvas');
@@ -2313,7 +2446,7 @@ function openBag() {
     drawItemIconToCanvas(c, cons.key, 32);
     left.appendChild(c);
     const info = document.createElement('div');
-    info.innerHTML = `<strong>${meta.name} (x${qty})</strong><br><small style="color:#c7b8ac">${meta.desc}</small>`;
+    info.innerHTML = `<span class="rarity-tag rarity-${rarity.id}">${rarity.label}</span><strong>${meta.name} (x${qty})</strong><br><small style="color:#c7b8ac">${meta.desc}</small>`;
     left.appendChild(info);
     card.appendChild(left);
 
@@ -2391,12 +2524,21 @@ function openReport() {
 
 // --- LEADERBOARD & COLLEAGUE INSPECTION ---
 
+let leaderboardTab = 'geral'; // 'geral' | 'itens'
+
 async function openLeaderboard() {
   activeModal = 'leaderboard';
+  syncUnlockedRelics();
   const modeTag = document.getElementById('leaderboard-mode-tag');
   const listEl = document.getElementById('leaderboard-list');
   const filterEl = document.getElementById('leaderboard-filter');
   const inspectBox = document.getElementById('colleague-inspect-box');
+  const tabGeral = document.getElementById('tab-rank-geral');
+  const tabItens = document.getElementById('tab-rank-itens');
+  if (tabGeral && tabItens) {
+    tabGeral.classList.toggle('active', leaderboardTab === 'geral');
+    tabItens.classList.toggle('active', leaderboardTab === 'itens');
+  }
   inspectBox.classList.add('hidden');
   listEl.innerHTML = '<div class="leader-row">Carregando Mural da Guilda...</div>';
   overlayLeaderboard.classList.remove('hidden');
@@ -2420,7 +2562,12 @@ async function openLeaderboard() {
 
   const renderRows = () => {
     const chosenTurma = filterEl.value;
-    const filtered = chosenTurma === 'all' ? rows : rows.filter((r) => r.turma_label === chosenTurma);
+    const filtered = (chosenTurma === 'all' ? rows : rows.filter((r) => r.turma_label === chosenTurma)).slice();
+    if (leaderboardTab === 'itens') {
+      filtered.sort((a, b) => CloudSync.computeGearPower(b) - CloudSync.computeGearPower(a));
+    } else {
+      filtered.sort((a, b) => CloudSync.computeScore(b) - CloudSync.computeScore(a));
+    }
     const myCode = (state.player.studentCode || `${state.player.name}-${state.player.turma || 'GERAL'}`).toUpperCase().replace(/\s+/g, '-');
 
     listEl.innerHTML = '';
@@ -2428,32 +2575,60 @@ async function openLeaderboard() {
       const acc = r.answered > 0 ? Math.round((r.correct / r.answered) * 100) : 0;
       const cls = HERO_CLASSES[r.class_id] || HERO_CLASSES.adventurer;
       const pet = PET_OPTIONS.find((p) => p.id === r.pet_id) || PET_OPTIONS[0];
+      const gear = CloudSync.getGearSummary(r);
+      const ringName = gear.ringKey && ITEMS_META[gear.ringKey] ? ITEMS_META[gear.ringKey].name : 'Sem Anel';
+      const totalScore = CloudSync.computeScore(r);
+
       const row = document.createElement('div');
       row.className = `leader-row ${r.student_code === myCode ? 'is-me' : ''}`;
+      if (leaderboardTab === 'itens') row.dataset.rarity = gear.bestRarity.id;
+
+      const badgesHtml = leaderboardTab === 'itens'
+        ? `
+          <span class="mini-badge power-badge">⚡ ${gear.gearPower} Poder</span>
+          <span class="rarity-tag rarity-${gear.bestRarity.id}">${gear.bestRarity.label}</span>
+          <span class="mini-badge">⚔️Nv.${gear.swordLevel} 🛡️Nv.${gear.shieldLevel}</span>
+          <span class="mini-badge">🏺 ${gear.relics.length}/${RELIC_KEYS.length}</span>
+          <span class="mini-badge" style="color:#ffd65c">🪙 ${gear.gold}</span>
+        `
+        : `
+          <span class="mini-badge" style="color:#ffe28a">🏆 ${totalScore} pts</span>
+          <span class="mini-badge">Selos ${r.seals_count}/3</span>
+          <span class="mini-badge power-badge">⚡ ${gear.gearPower}</span>
+          <span class="mini-badge" style="color:#9be8ad">${acc}%</span>
+        `;
+
       row.innerHTML = `
         <div class="leader-left">
           <span class="leader-rank">#${idx + 1}</span>
           <div>
             <strong>${r.hero_name}</strong> <small style="color:#d6b67d">(${r.turma_label})</small><br>
-            <small style="color:#c7b8ac">${cls.name} · Pet: ${pet.name} · Local: ${r.current_zone}</small>
+            <small style="color:#c7b8ac">${cls.name} · Pet: ${pet.name} · ${leaderboardTab === 'itens' ? ringName : r.current_zone}</small>
           </div>
         </div>
-        <div class="leader-badges">
-          <span class="mini-badge">Selos ${r.seals_count}/3</span>
-          <span class="mini-badge">⚔️Nv.${r.sword_level} 🛡️Nv.${r.shield_level}</span>
-          <span class="mini-badge" style="color:#9be8ad">${acc}%</span>
-        </div>
+        <div class="leader-badges">${badgesHtml}</div>
       `;
       const inspBtn = document.createElement('button');
       inspBtn.className = 'pixel-btn btn-small';
       inspBtn.textContent = 'Ver';
       inspBtn.onclick = () => {
-        const ringLabel = r.ring && ITEMS_META[r.ring] ? ITEMS_META[r.ring].name : 'Nenhum';
+        const swordMeta = ITEMS_META[gear.swordKey];
+        const shieldMeta = ITEMS_META[gear.shieldKey];
+        const ringMeta = gear.ringKey ? ITEMS_META[gear.ringKey] : null;
+        const relicLabels = gear.relics.length
+          ? gear.relics.map((rk) => `<span class="rarity-tag rarity-${ITEMS_META[rk].rarity}">${ITEMS_META[rk].name}</span>`).join(' ')
+          : '<span style="color:#9e8f84">Nenhuma ainda</span>';
         inspectBox.classList.remove('hidden');
         inspectBox.innerHTML = `
-          <strong>🔎 Ficha de ${r.hero_name} (${r.turma_label})</strong>
-          <div>Classe: <strong>${cls.title}</strong> · Pet: <strong>${pet.name}</strong> · Onde está: <strong>${r.current_zone}</strong></div>
-          <div>Itens: <strong>Espada Nv.${r.sword_level}</strong> · <strong>Escudo Nv.${r.shield_level}</strong> · <strong>Anel: ${ringLabel}</strong> · <strong>${r.gold} Ouro</strong></div>
+          <strong>🔎 Ficha de ${r.hero_name} (${r.turma_label}) · ⚡ ${gear.gearPower} Poder de Itens</strong>
+          <div>Classe: <strong>${cls.title}</strong> · Pet: <strong>${pet.name}</strong> · Local: <strong>${r.current_zone}</strong></div>
+          <div>
+            <span class="rarity-tag rarity-${swordMeta.rarity}">${RARITIES[swordMeta.rarity].label}</span> <strong>${swordMeta.name} (Nv.${gear.swordLevel})</strong> ·
+            <span class="rarity-tag rarity-${shieldMeta.rarity}">${RARITIES[shieldMeta.rarity].label}</span> <strong>${shieldMeta.name} (Nv.${gear.shieldLevel})</strong> ·
+            ${ringMeta ? `<span class="rarity-tag rarity-${ringMeta.rarity}">${RARITIES[ringMeta.rarity].label}</span> <strong>${ringMeta.name}</strong>` : '<strong>Sem Anel</strong>'} ·
+            <strong>${gear.gold} Ouro</strong>
+          </div>
+          <div>Relíquias (${gear.relics.length}/${RELIC_KEYS.length}): ${relicLabels}</div>
           <div>Desempenho: <strong>${r.correct}/${r.answered}</strong> acertos (${acc}%) · Chefes da Arena: <strong>${r.arena_wins || 0}</strong></div>
         `;
       };
@@ -2461,6 +2636,23 @@ async function openLeaderboard() {
       listEl.appendChild(row);
     });
   };
+
+  if (tabGeral && tabItens) {
+    tabGeral.onclick = () => {
+      leaderboardTab = 'geral';
+      tabGeral.classList.add('active');
+      tabItens.classList.remove('active');
+      audio.playSfx('tap', 0.35);
+      renderRows();
+    };
+    tabItens.onclick = () => {
+      leaderboardTab = 'itens';
+      tabItens.classList.add('active');
+      tabGeral.classList.remove('active');
+      audio.playSfx('tap', 0.35);
+      renderRows();
+    };
+  }
 
   filterEl.onchange = renderRows;
   renderRows();
@@ -2791,6 +2983,7 @@ function gameLoop(now) {
   requestAnimationFrame(gameLoop);
 }
 
+syncUnlockedRelics();
 titleGradeSelect.value = state.gradeMode;
 heroNameInput.value = state.player.name || 'Aprendiz';
 heroTurmaInput.value = state.player.turma || '6º A';

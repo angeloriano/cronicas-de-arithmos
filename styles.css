@@ -747,6 +747,25 @@ body.modal-open #touch-controls { display: none !important; }
 }
 
 /* Inventory & Quests */
+.bag-power-bar {
+  background: linear-gradient(90deg, #271d2c 0%, #1c1520 100%);
+  border: 2px solid #9b7a4c;
+  border-radius: 8px;
+  padding: 8px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.bag-section-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--gold);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
 .bag-equip-row {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -762,7 +781,26 @@ body.modal-open #touch-controls { display: none !important; }
   gap: 8px;
   font-size: 12px;
 }
-.equip-slot canvas, .bag-item-card canvas { image-rendering: pixelated; flex-shrink: 0; }
+.equip-slot canvas, .bag-item-card canvas, .relic-card canvas { image-rendering: pixelated; flex-shrink: 0; }
+.bag-relics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.relic-card {
+  background: #1b151a;
+  border: 2px solid #6c5761;
+  border-radius: 6px;
+  padding: 7px 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+}
+.relic-card.locked {
+  opacity: 0.52;
+  filter: grayscale(0.85);
+}
 .bag-items-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -780,6 +818,23 @@ body.modal-open #touch-controls { display: none !important; }
   font-size: 12px;
 }
 .bag-item-info { display: flex; align-items: center; gap: 8px; }
+.rarity-tag {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid currentColor;
+  margin-right: 4px;
+}
+.rarity-comum { color: #cfd6df; background: #262b32; }
+.rarity-raro { color: #5cb8ff; background: #182b42; }
+.rarity-epico { color: #d48cff; background: #2e1a42; }
+.rarity-lendario { color: #ffd15c; background: #3b2812; }
+[data-rarity="raro"] { border-color: #2f7ed8 !important; }
+[data-rarity="epico"] { border-color: #9542db !important; }
+[data-rarity="lendario"] { border-color: #e09112 !important; box-shadow: 0 0 10px rgba(255, 190, 59, 0.22); }
 
 .quests-list { display: flex; flex-direction: column; gap: 8px; }
 .quest-item {
@@ -813,6 +868,28 @@ body.modal-open #touch-controls { display: none !important; }
 
 /* Leaderboard & Cloud */
 .creator-grid-3 { grid-template-columns: repeat(3, 1fr); }
+
+.leaderboard-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.rank-tab-btn {
+  flex: 1 1 180px;
+  background: #221a21;
+  border-color: #6c5347;
+  color: #dfd0c0;
+}
+.rank-tab-btn.active {
+  background: linear-gradient(180deg, #4b3557 0%, #32213d 100%);
+  border-color: var(--gold);
+  color: #ffe8a3;
+}
+.power-badge {
+  background: #2c2036;
+  border-color: #a96be8;
+  color: #f0d6ff;
+}
 
 .leaderboard-toolbar {
   display: flex;
@@ -978,6 +1055,8 @@ body.modal-open #touch-controls { display: none !important; }
   .creator-grid, .creator-grid-3, .creator-two-cols, .bag-equip-row, .bag-items-grid, .report-summary {
     grid-template-columns: 1fr;
   }
+  .bag-relics-grid { grid-template-columns: repeat(2, 1fr); }
+  .leader-row { flex-direction: column; align-items: flex-start; }
   .choice-grid-4 { grid-template-columns: repeat(2, 1fr); gap: 6px; }
   .pet-grid { grid-template-columns: repeat(2, 1fr); }
   .title-controls-info { display: none; }

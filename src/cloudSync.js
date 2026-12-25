@@ -63,8 +63,94 @@ function buildHeaders(apiKey, extra = {}) {
   return headers;
 }
 
+function getSwordKey(level = 1) {
+  return level >= 4 ? 'sword4' : level === 3 ? 'sword3' : level === 2 ? 'sword2' : 'sword1';
+}
+
+function getShieldKey(level = 1) {
+  return level >= 4 ? 'shield4' : level === 3 ? 'shield3' : level === 2 ? 'shield2' : 'shield1';
+}
+
+function getGearSummary(row) {
+  const ITEMS = ns.ITEMS_META || {};
+  const RARITIES = ns.RARITIES || {
+    comum: { id: 'comum', label: 'Comum', color: '#cfd6df', border: '#6c7785', bg: '#262b32', rank: 1 },
+    raro: { id: 'raro', label: 'Raro', color: '#5cb8ff', border: '#2f7ed8', bg: '#182b42', rank: 2 },
+    epico: { id: 'epico', label: 'Épico', color: '#d48cff', border: '#9542db', bg: '#2e1a42', rank: 3 },
+    lendario: { id: 'lendario', label: 'Lendário', color: '#ffd15c', border: '#e09112', bg: '#3b2812', rank: 4 },
+  };
+
+  let parsed = null;
+  if (row && row.save_json) {
+    try {
+      parsed = typeof row.save_json === 'string' ? JSON.parse(row.save_json) : row.save_json;
+    } catch {
+      parsed = null;
+    }
+  }
+
+  const p = parsed && parsed.player ? parsed.player : null;
+  const swordLevel = (p && p.swordLevel) || row.sword_level || 1;
+  const shieldLevel = (p && p.shieldLevel) || row.shield_level || 1;
+  const ringKey = (p && p.ring) || row.ring || null;
+  const gold = (p && typeof p.gold === 'number' ? p.gold : row.gold) || 0;
+
+  const swordKey = getSwordKey(swordLevel);
+  const shieldKey = getShieldKey(shieldLevel);
+
+  const rawRelics = p && Array.isArray(p.relics) ? p.relics : [];
+  const relics = [...new Set(rawRelics.filter((k) => ITEMS[k]))];
+  if (!p) {
+    if ((row.seals_count || 0) >= 3 && !relics.includes('crownSeal')) relics.push('crownSeal');
+    if ((row.arena_wins || 0) > 0 && !relics.includes('arenaTrophy')) relics.push('arenaTrophy');
+  }
+
+  let equipPower = 0;
+  let bestRarity = RARITIES.comum;
+  const checkItem = (key) => {
+    const meta = ITEMS[key];
+    if (!meta) return;
+    equipPower += meta.power || 0;
+    const r = RARITIES[meta.rarity];
+    if (r && r.rank > bestRarity.rank) bestRarity = r;
+  };
+
+  checkItem(swordKey);
+  checkItem(shieldKey);
+  if (ringKey) checkItem(ringKey);
+  relics.forEach(checkItem);
+
+  let bagPower = 0;
+  if (p && p.items) {
+    for (const [k, qty] of Object.entries(p.items)) {
+      const n = Number(qty) || 0;
+      if (n > 0 && ITEMS[k]) bagPower += Math.min(n, 10) * (ITEMS[k].power || 4);
+    }
+  }
+  bagPower = Math.min(120, bagPower);
+  const goldPower = Math.min(60, Math.floor(gold / 10) * 2);
+  const gearPower = equipPower + bagPower + goldPower;
+
+  return {
+    swordKey,
+    shieldKey,
+    swordLevel,
+    shieldLevel,
+    ringKey,
+    relics,
+    gold,
+    gearPower,
+    bestRarity,
+  };
+}
+
+function computeGearPower(row) {
+  return getGearSummary(row).gearPower;
+}
+
 function computeScore(row) {
-  return (row.seals_count || 0) * 100 + (row.arena_wins || 0) * 40 + (row.correct || 0) * 5;
+  const gp = computeGearPower(row);
+  return (row.seals_count || 0) * 100 + (row.arena_wins || 0) * 40 + (row.correct || 0) * 5 + Math.round(gp * 0.3);
 }
 
 function buildStudentPayload(state, zoneName) {
@@ -131,7 +217,7 @@ async function fetchLeaderboard() {
   if (cfg.url && cfg.anonKey) {
     try {
       const res = await fetch(
-        `${cfg.url}/rest/v1/rpg_students?select=student_code,hero_name,turma_label,grade_mode,class_id,pet_id,current_zone,sword_level,shield_level,ring,gold,seals_count,arena_wins,answered,correct,updated_at&limit=100`,
+        `${cfg.url}/rest/v1/rpg_students?select=student_code,hero_name,turma_label,grade_mode,class_id,pet_id,current_zone,sword_level,shield_level,ring,gold,seals_count,arena_wins,answered,correct,save_json,updated_at&limit=100`,
         { headers: buildHeaders(cfg.anonKey) }
       );
       if (res.ok) {
@@ -176,6 +262,10 @@ ns.CloudSync = {
   saveCloudConfig,
   isCloudConfigured,
   computeScore,
+  computeGearPower,
+  getGearSummary,
+  getSwordKey,
+  getShieldKey,
   syncProgress,
   fetchLeaderboard,
   loadCloudSave,

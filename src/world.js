@@ -89,20 +89,40 @@ const PET_OPTIONS = [
   { id: 'wolf', name: 'Lobinho', col: 6, row: 4 },
 ];
 
-const ITEMS_META = {
-  potionRed: { name: 'Poção Vermelha', desc: 'Restaura +12 HP em combate ou na mochila.', col: 1, row: 19 },
-  potionGreen: { name: 'Elixir da Razão', desc: 'Restaura +22 HP e garante +1 Combo!', col: 4, row: 19 },
-  bread: { name: 'Pão da Taverna', desc: 'Alimento caseiro que recupera +8 HP.', col: 1, row: 25 },
-  apple: { name: 'Maçã Dourada', desc: 'Fruta fresca da horta (+6 HP).', col: 2, row: 25 },
-  scroll: { name: 'Pergaminho da Dica', desc: 'Elimina 2 alternativas erradas em uma questão!', col: 0, row: 21 },
-  rubyRing: { name: 'Anel de Rubi', desc: '+2 ATQ permanente.', col: 3, row: 17 },
-  emeraldRing: { name: 'Anel de Esmeralda', desc: '+1 DEF e +4 HP Máx permanente.', col: 0, row: 17 },
-  sword1: { name: 'Espada Longa', col: 3, row: 0 },
-  sword2: { name: 'Espada Cristalina', col: 8, row: 0 },
-  sword3: { name: 'Espada Flamejante', col: 10, row: 0 },
-  shield1: { name: 'Escudo Real', col: 1, row: 11 },
-  shield2: { name: 'Escudo Colossal', col: 6, row: 11 },
+const RARITIES = {
+  comum: { id: 'comum', label: 'Comum', color: '#cfd6df', border: '#6c7785', bg: '#262b32', rank: 1 },
+  raro: { id: 'raro', label: 'Raro', color: '#5cb8ff', border: '#2f7ed8', bg: '#182b42', rank: 2 },
+  epico: { id: 'epico', label: 'Épico', color: '#d48cff', border: '#9542db', bg: '#2e1a42', rank: 3 },
+  lendario: { id: 'lendario', label: 'Lendário', color: '#ffd15c', border: '#e09112', bg: '#3b2812', rank: 4 },
 };
+
+const ITEMS_META = {
+  potionRed: { name: 'Poção Vermelha', desc: 'Restaura +12 HP em combate ou na mochila.', rarity: 'comum', power: 5, col: 1, row: 19 },
+  potionGreen: { name: 'Elixir da Razão', desc: 'Restaura +22 HP e garante +1 Combo!', rarity: 'raro', power: 15, col: 4, row: 19 },
+  bread: { name: 'Pão da Taverna', desc: 'Alimento caseiro que recupera +8 HP.', rarity: 'comum', power: 4, col: 1, row: 25 },
+  apple: { name: 'Maçã Dourada', desc: 'Fruta fresca da horta (+6 HP).', rarity: 'comum', power: 4, col: 2, row: 25 },
+  scroll: { name: 'Pergaminho da Dica', desc: 'Elimina 2 alternativas erradas em uma questão!', rarity: 'raro', power: 14, col: 0, row: 21 },
+  emeraldRing: { name: 'Anel de Esmeralda', desc: '+1 DEF e +4 HP Máx permanente.', rarity: 'raro', power: 40, col: 0, row: 17 },
+  rubyRing: { name: 'Anel de Rubi', desc: '+2 ATQ permanente.', rarity: 'epico', power: 75, col: 3, row: 17 },
+  diamondRing: { name: 'Anel do Infinito', desc: '+3 ATQ, +2 DEF e +6 HP Máx permanente.', rarity: 'lendario', power: 130, col: 5, row: 18 },
+  sword1: { name: 'Espada Longa', desc: 'Lâmina inicial do aventureiro.', rarity: 'comum', power: 15, col: 3, row: 0 },
+  sword2: { name: 'Espada Cristalina', desc: 'Forjada com geometria precisa (Nv. 2).', rarity: 'raro', power: 35, col: 8, row: 0 },
+  sword3: { name: 'Espada Flamejante', desc: 'Lâmina ardente de alta potência (Nv. 3).', rarity: 'epico', power: 70, col: 10, row: 0 },
+  sword4: { name: 'Lâmina de Euler', desc: 'Arma suprema forjada na Bigorna (Nv. 4+).', rarity: 'lendario', power: 125, col: 9, row: 0 },
+  shield1: { name: 'Escudo Real', desc: 'Proteção básica da guarda.', rarity: 'comum', power: 15, col: 1, row: 11 },
+  shield2: { name: 'Escudo Colossal', desc: 'Aço reforçado contra golpes (Nv. 2).', rarity: 'raro', power: 40, col: 6, row: 11 },
+  shield3: { name: 'Égide de Pitágoras', desc: 'Escudo rúnico dos campeões (Nv. 3).', rarity: 'epico', power: 75, col: 3, row: 11 },
+  shield4: { name: 'Baluarte Lendário', desc: 'Defesa absoluta impenetrável (Nv. 4+).', rarity: 'lendario', power: 125, col: 4, row: 11 },
+  // Collectible Relics
+  tomeEuler: { name: 'Tomo de Arquimedes', desc: 'Relíquia: decifre o Portão da Cripta.', rarity: 'raro', power: 45, col: 5, row: 21 },
+  steelArmor: { name: 'Couraça de Numerália', desc: 'Relíquia (+1 DEF): derrote o Golem ou forje Escudo Nv. 2.', rarity: 'raro', power: 50, col: 5, row: 12 },
+  icePrism: { name: 'Prisma Congelado', desc: 'Relíquia: abra o Baú de Cristal no Pico Congelado.', rarity: 'epico', power: 80, col: 1, row: 16 },
+  solarAmulet: { name: 'Medalhão Solar', desc: 'Relíquia (+2 ATQ): derrote Grak no Salão do Trono.', rarity: 'epico', power: 95, col: 3, row: 16 },
+  arenaTrophy: { name: 'Tridente da Arena', desc: 'Relíquia: vença um chefe da Arena Infinita.', rarity: 'lendario', power: 140, col: 3, row: 6 },
+  crownSeal: { name: 'Relíquia dos 3 Selos', desc: 'Relíquia suprema: restaure todos os 3 Selos!', rarity: 'lendario', power: 150, col: 6, row: 16 },
+};
+
+const RELIC_KEYS = ['tomeEuler', 'steelArmor', 'icePrism', 'solarAmulet', 'arenaTrophy', 'crownSeal'];
 
 const ZONES = {
   village: {
@@ -970,6 +990,8 @@ ns.MAP_ROWS = MAP_ROWS;
 ns.HERO_CLASSES = HERO_CLASSES;
 ns.HERO_COLORS = HERO_COLORS;
 ns.PET_OPTIONS = PET_OPTIONS;
+ns.RARITIES = RARITIES;
 ns.ITEMS_META = ITEMS_META;
+ns.RELIC_KEYS = RELIC_KEYS;
 ns.ZONES = ZONES;
 })(globalThis.Arithmos = globalThis.Arithmos || {});
