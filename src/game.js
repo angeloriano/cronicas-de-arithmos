@@ -2999,6 +2999,80 @@ updateHud();
 syncModalBodyState();
 requestAnimationFrame(gameLoop);
 
+// PWA Service Worker & Discreet Install Prompt
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+let deferredInstallPrompt = null;
+const btnInstallApp = document.getElementById('btn-install-app');
+const btnSplashInstall = document.getElementById('btn-splash-install');
+const isStandalonePwa =
+  (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+  window.navigator.standalone === true;
+const isIosSafari =
+  /iphone|ipad|ipod/i.test(window.navigator.userAgent || '') &&
+  !window.MSStream;
+
+function updateInstallButtons() {
+  const show = !isStandalonePwa && (!!deferredInstallPrompt || isIosSafari);
+  if (btnInstallApp) btnInstallApp.classList.toggle('hidden', !show);
+  if (btnSplashInstall) btnSplashInstall.classList.toggle('hidden', !show);
+}
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  updateInstallButtons();
+});
+
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  if (btnInstallApp) btnInstallApp.classList.add('hidden');
+  if (btnSplashInstall) btnSplashInstall.classList.add('hidden');
+});
+
+async function handleInstallClick() {
+  audio.playSfx('click', 0.4);
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    try {
+      const choice = await deferredInstallPrompt.userChoice;
+      if (choice && choice.outcome === 'accepted') {
+        deferredInstallPrompt = null;
+        updateInstallButtons();
+      }
+    } catch {}
+    return;
+  }
+  if (isIosSafari) {
+    const prevModal = activeModal;
+    openDialog({
+      speaker: 'Instalar como App',
+      role: 'iPhone / iPad (Safari)',
+      sprite: null,
+      bodyHtml:
+        '<p>Para abrir o <strong>Arithmós</strong> direto na tela inicial como um aplicativo:</p>' +
+        '<p style="margin-top:8px">1. Toque no botão <strong>Compartilhar</strong> (ícone de quadrado com seta para cima).</p>' +
+        '<p style="margin-top:4px">2. Role e toque em <strong>Adicionar à Tela de Início</strong>.</p>',
+      actions: [
+        {
+          label: 'Entendi',
+          primary: true,
+          onClick: () => {
+            closeDialog();
+            if (prevModal === 'splash') activeModal = 'splash';
+          },
+        },
+      ],
+    });
+  }
+}
+
+if (btnInstallApp) btnInstallApp.addEventListener('click', handleInstallClick);
+if (btnSplashInstall) btnSplashInstall.addEventListener('click', handleInstallClick);
+updateInstallButtons();
+
 loadAllImages().then((loaded) => {
   images = loaded;
   refreshCreatorThumbnails();

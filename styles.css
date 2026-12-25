@@ -175,6 +175,12 @@ select, input[type="text"] {
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 .btn-danger { background: linear-gradient(180deg, #b83b3b 0%, #7d2222 100%); border-color: #ff9c9c; }
+.btn-install-subtle {
+  background: rgba(34, 82, 54, 0.78);
+  border-color: rgba(155, 232, 173, 0.75);
+  color: #e9fff0;
+  box-shadow: 0 2px 0 #132d1c;
+}
 .btn-large { padding: 11px 22px; font-size: 15px; }
 .btn-close { margin-left: auto; padding: 4px 10px; }
 
@@ -381,7 +387,7 @@ body.modal-open #touch-controls { display: none !important; }
   background: radial-gradient(circle at 50% 30%, rgba(56, 36, 74, 0.88) 0%, rgba(11, 9, 15, 0.96) 75%);
   z-index: 60;
 }
-#overlay-leaderboard {
+#overlay-leaderboard, #overlay-dialog {
   z-index: 70;
 }
 .splash-card {
