@@ -2672,6 +2672,10 @@ function closeLeaderboardModal() {
   overlayLeaderboard.classList.add('hidden');
   activeModal = leaderboardReturnModal;
   leaderboardReturnModal = null;
+  if (activeModal === 'splash') {
+    refreshSplashSaveState();
+    overlaySplash.classList.remove('hidden');
+  }
 }
 
 document.getElementById('btn-leaderboard').addEventListener('click', () => { audio.playSfx('click', 0.4); leaderboardReturnModal = null; openLeaderboard(); });
@@ -2817,6 +2821,7 @@ if (btnSplashContinue) {
 document.getElementById('btn-splash-ranking').addEventListener('click', () => {
   audio.playSfx('click', 0.4);
   leaderboardReturnModal = 'splash';
+  overlaySplash.classList.add('hidden');
   openLeaderboard();
 });
 
