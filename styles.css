@@ -494,6 +494,16 @@ body.modal-open #touch-controls { display: none !important; }
   gap: 10px;
   padding-top: 4px;
 }
+.splash-dev-credit {
+  font-size: 11.5px;
+  color: #cbbba8;
+  border-top: 1px solid rgba(155, 122, 76, 0.35);
+  padding-top: 6px;
+  width: 100%;
+}
+.splash-dev-credit strong {
+  color: var(--gold);
+}
 
 /* Character Creator */
 .creator-card { width: min(860px, 100%); }
