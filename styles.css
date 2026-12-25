@@ -381,6 +381,9 @@ body.modal-open #touch-controls { display: none !important; }
   background: radial-gradient(circle at 50% 30%, rgba(56, 36, 74, 0.88) 0%, rgba(11, 9, 15, 0.96) 75%);
   z-index: 60;
 }
+#overlay-leaderboard {
+  z-index: 70;
+}
 .splash-card {
   width: min(780px, 100%);
   align-items: center;
