@@ -13,7 +13,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <title>Arithmós: A Lenda dos Selos — RPG Matemático</title>
-  <link rel="stylesheet" href="styles.css?v=7" />
+  <link rel="stylesheet" href="styles.css?v=8" />
 </head>
 <body>
   <div id="app">
@@ -32,6 +32,7 @@
           <span class="stat-pill stat-def" id="stat-def">DEF 2</span>
           <span class="stat-pill stat-gold" id="stat-gold">20 Ouro</span>
           <span class="stat-pill stat-seals" id="stat-seals">Selos: 0/3</span>
+          <span class="stat-pill stat-streak" id="stat-streak" title="Sequência de acertos">🔥 x0</span>
         </div>
       </div>
 
@@ -51,6 +52,9 @@
             <option value="misto_em">Todo EM (1º–3º)</option>
           </select>
         </label>
+        <select id="focus-topic-select" title="Foco da Aula (Opcional)">
+          <option value="all">🎯 Tudo da Série</option>
+        </select>
         <button id="btn-leaderboard" class="pixel-btn btn-small" title="Ranking e Colegas">🏆 <span class="btn-label">Ranking</span></button>
         <button id="btn-quests" class="pixel-btn btn-small" title="Diário de Missões">📜 <span class="btn-label">Missões</span></button>
         <button id="btn-bag" class="pixel-btn btn-small" title="Mochila e Equipamentos">🎒 <span class="btn-label">Mochila</span></button>
@@ -152,12 +156,13 @@
 
         <div class="creator-grid creator-grid-3">
           <div class="creator-field">
-            <label for="hero-name-input"><strong>Nome do Aventureiro:</strong></label>
-            <input id="hero-name-input" type="text" maxlength="16" value="Aprendiz" placeholder="Seu nome..." />
+            <label for="hero-name-input"><strong>Nome e Sobrenome:</strong></label>
+            <input id="hero-name-input" type="text" maxlength="24" value="Aprendiz" placeholder="Ex: Lucas Silva..." />
+            <small class="field-hint">Use sobrenome para não misturar com colegas!</small>
           </div>
           <div class="creator-field">
             <label for="hero-turma-input"><strong>Turma / Código:</strong></label>
-            <input id="hero-turma-input" type="text" maxlength="14" value="6º A" placeholder="Ex: 8º B, 1º EM" />
+            <input id="hero-turma-input" type="text" maxlength="14" value="6º A" placeholder="Ex: 6º A, 1º EM" />
           </div>
           <div class="creator-field">
             <label for="title-grade-select"><strong>Conteúdo Matemático:</strong></label>
@@ -340,6 +345,7 @@
           </div>
           <button id="btn-close-quests" class="pixel-btn btn-close">✕</button>
         </div>
+        <div id="daily-quest-box" class="daily-quest-box"></div>
         <div id="quests-list" class="quests-list"></div>
         <div class="dialog-actions">
           <button id="btn-ok-quests" class="pixel-btn btn-primary">Voltar</button>
@@ -360,7 +366,8 @@
 
         <div class="leaderboard-tabs">
           <button id="tab-rank-geral" class="pixel-btn rank-tab-btn active">🏆 Ranking Geral</button>
-          <button id="tab-rank-itens" class="pixel-btn rank-tab-btn">⚡ Ranking de Itens & Poder</button>
+          <button id="tab-rank-itens" class="pixel-btn rank-tab-btn">⚡ Itens & Poder</button>
+          <button id="tab-rank-turmas" class="pixel-btn rank-tab-btn">🏫 Copa das Turmas</button>
         </div>
 
         <div class="leaderboard-toolbar">
@@ -416,10 +423,10 @@
     </div>
   </div>
 
-  <script src="src/mathEngine.js?v=7"></script>
-  <script src="src/assets.js?v=7"></script>
-  <script src="src/world.js?v=7"></script>
-  <script src="src/cloudSync.js?v=7"></script>
-  <script src="src/game.js?v=7"></script>
+  <script src="src/mathEngine.js?v=8"></script>
+  <script src="src/assets.js?v=8"></script>
+  <script src="src/world.js?v=8"></script>
+  <script src="src/cloudSync.js?v=8"></script>
+  <script src="src/game.js?v=8"></script>
 </body>
 </html>

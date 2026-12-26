@@ -12,9 +12,27 @@ function isImgReady(img) {
   return !!(img && img.complete && img.naturalWidth > 0);
 }
 
+function getTodayKey() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function getFreshDailyState() {
+  return {
+    dateKey: getTodayKey(),
+    correctToday: 0,
+    battlesWonToday: 0,
+    claimed: false,
+  };
+}
+
 function defaultState() {
   return {
     gradeMode: 'misto',
+    focusTopic: 'all',
     zone: 'village',
     player: {
       name: 'Aprendiz',
@@ -62,8 +80,13 @@ function defaultState() {
     stats: {
       answered: 0,
       correct: 0,
+      streak: 0,
+      bestStreak: 0,
+      titleId: null,
+      titleLabel: null,
       byTopic: {},
     },
+    daily: getFreshDailyState(),
   };
 }
 
@@ -94,6 +117,10 @@ function loadState() {
         items: { ...def.player.items, ...((parsed.player && parsed.player.items) || {}) },
       },
       stats: { ...def.stats, ...(parsed.stats || {}) },
+      daily:
+        parsed.daily && parsed.daily.dateKey === getTodayKey()
+          ? { ...getFreshDailyState(), ...parsed.daily }
+          : getFreshDailyState(),
     };
   } catch {
     return defaultState();
@@ -189,11 +216,13 @@ const elAtk = document.getElementById('stat-atk');
 const elDef = document.getElementById('stat-def');
 const elGold = document.getElementById('stat-gold');
 const elSeals = document.getElementById('stat-seals');
+const elStreak = document.getElementById('stat-streak');
 const elQuest = document.getElementById('quest-text');
 const elExitsHint = document.getElementById('zone-exits-hint');
 const elInteractHint = document.getElementById('interact-hint');
 const elInteractLabel = document.getElementById('interact-label');
 const elGradeSelect = document.getElementById('grade-select');
+const elFocusTopicSelect = document.getElementById('focus-topic-select');
 
 // Overlays
 const overlaySplash = document.getElementById('overlay-splash');
@@ -549,7 +578,9 @@ function updateHud() {
   if (elGold) elGold.textContent = `${p.gold} Ouro`;
   const sealsCount = state.seals.filter(Boolean).length;
   if (elSeals) elSeals.textContent = `Selos: ${sealsCount}/3`;
+  if (elStreak) elStreak.textContent = `🔥 x${(state.stats && state.stats.streak) || 0}`;
   if (elGradeSelect) elGradeSelect.value = state.gradeMode;
+  if (elFocusTopicSelect) elFocusTopicSelect.value = state.focusTopic || 'all';
 
   elHearts.innerHTML = '';
   const totalHearts = 5;
@@ -581,14 +612,150 @@ function updateHud() {
   }
 }
 
+const DAILY_QUESTS_POOL = [
+  {
+    id: 'correct5',
+    title: 'Acerte 5 questões hoje',
+    goal: 5,
+    rewardText: '+30 Ouro e +1 Elixir da Razão',
+    progress: (s) => (s.daily ? s.daily.correctToday : 0),
+    reward: () => {
+      state.player.gold += 30;
+      state.player.items.potionGreen = (state.player.items.potionGreen || 0) + 1;
+    },
+  },
+  {
+    id: 'battle2',
+    title: 'Vença 2 batalhas hoje',
+    goal: 2,
+    rewardText: '+35 Ouro e +1 Poção Vermelha',
+    progress: (s) => (s.daily ? s.daily.battlesWonToday : 0),
+    reward: () => {
+      state.player.gold += 35;
+      state.player.items.potionRed = (state.player.items.potionRed || 0) + 1;
+    },
+  },
+  {
+    id: 'streak3',
+    title: 'Alcance sequência de 3 acertos seguidos',
+    goal: 3,
+    rewardText: '+30 Ouro e +1 Pergaminho da Dica',
+    progress: (s) => Math.min(3, (s.stats && s.stats.streak) || 0),
+    reward: () => {
+      state.player.gold += 30;
+      state.player.items.scroll = (state.player.items.scroll || 0) + 1;
+    },
+  },
+  {
+    id: 'correct8',
+    title: 'Acerte 8 questões hoje',
+    goal: 8,
+    rewardText: '+45 Ouro e +1 Pergaminho da Dica',
+    progress: (s) => (s.daily ? s.daily.correctToday : 0),
+    reward: () => {
+      state.player.gold += 45;
+      state.player.items.scroll = (state.player.items.scroll || 0) + 1;
+    },
+  },
+];
+
+function ensureDailyState() {
+  const today = getTodayKey();
+  if (!state.daily || state.daily.dateKey !== today) {
+    state.daily = getFreshDailyState();
+  }
+}
+
+function getDailyQuestSpec() {
+  ensureDailyState();
+  const parts = state.daily.dateKey.split('-').map(Number);
+  const seed = (parts[0] || 2026) * 372 + (parts[1] || 1) * 31 + (parts[2] || 1);
+  return DAILY_QUESTS_POOL[seed % DAILY_QUESTS_POOL.length];
+}
+
+function checkDailyQuestCompletion() {
+  ensureDailyState();
+  if (state.daily.claimed) return false;
+  const dq = getDailyQuestSpec();
+  if (dq.progress(state) >= dq.goal) {
+    state.daily.claimed = true;
+    dq.reward();
+    addFloatingText(state.player.x, state.player.y - 42, `🎯 Desafio do Dia! ${dq.rewardText}`, '#a8ff9e');
+    audio.playSfx('powerUp', 0.55);
+    return true;
+  }
+  return false;
+}
+
+function evaluateHeroTitle() {
+  const s = state.stats;
+  const sealsCount = (state.seals || []).filter(Boolean).length;
+  const relicsCount = (state.player.relics || []).length;
+  const acc = s.answered >= 10 ? s.correct / s.answered : 0;
+
+  let chosen = null;
+  if (sealsCount >= 3 || (state.arenaWins || 0) >= 2) {
+    chosen = { id: 'champion', label: '👑 Lenda de Numerália' };
+  } else if ((s.bestStreak || 0) >= 10) {
+    chosen = { id: 'streak10', label: '⚡ Mente Brilhante' };
+  } else if (acc >= 0.85) {
+    chosen = { id: 'precision', label: '🎯 Precisão Cirúrgica' };
+  } else if (relicsCount >= 3) {
+    chosen = { id: 'relicHunter', label: '🏺 Caçador de Relíquias' };
+  } else if ((s.bestStreak || 0) >= 5) {
+    chosen = { id: 'streak5', label: '🔥 Em Chamas' };
+  }
+  s.titleId = chosen ? chosen.id : null;
+  s.titleLabel = chosen ? chosen.label : null;
+}
+
+function populateFocusTopicSelect() {
+  if (!elFocusTopicSelect) return;
+  const prev = state.focusTopic || 'all';
+  elFocusTopicSelect.innerHTML = '<option value="all">🎯 Tudo da Série</option>';
+  for (const [k, meta] of Object.entries(TOPICS)) {
+    const opt = document.createElement('option');
+    opt.value = k;
+    opt.textContent = `🎯 ${meta.label}`;
+    elFocusTopicSelect.appendChild(opt);
+  }
+  elFocusTopicSelect.value = TOPICS[prev] ? prev : 'all';
+}
+
 function recordMathAnswer(topic, isCorrect) {
+  ensureDailyState();
   state.stats.answered += 1;
-  if (isCorrect) state.stats.correct += 1;
+  if (isCorrect) {
+    state.stats.correct += 1;
+    state.stats.streak = (state.stats.streak || 0) + 1;
+    state.stats.bestStreak = Math.max(state.stats.bestStreak || 0, state.stats.streak);
+    state.daily.correctToday += 1;
+
+    const st = state.stats.streak;
+    if (st === 3) {
+      state.player.gold += 8;
+      addFloatingText(state.player.x, state.player.y - 26, '🔥 Sequência x3! +8 Ouro', '#ffb86b');
+    } else if (st === 5) {
+      state.player.gold += 15;
+      state.player.items.scroll = (state.player.items.scroll || 0) + 1;
+      addFloatingText(state.player.x, state.player.y - 28, '⚡ Sequência x5! +15 Ouro & +1 Dica!', '#ffd15c');
+    } else if (st >= 10 && st % 5 === 0) {
+      state.player.gold += 25;
+      state.player.items.potionGreen = (state.player.items.potionGreen || 0) + 1;
+      addFloatingText(state.player.x, state.player.y - 30, `👑 Sequência x${st}! +25 Ouro & Elixir!`, '#a8ff9e');
+    }
+  } else {
+    state.stats.streak = 0;
+  }
   if (!state.stats.byTopic[topic]) {
     state.stats.byTopic[topic] = { answered: 0, correct: 0 };
   }
   state.stats.byTopic[topic].answered += 1;
   if (isCorrect) state.stats.byTopic[topic].correct += 1;
+
+  evaluateHeroTitle();
+  checkDailyQuestCompletion();
+  updateHud();
   saveState();
 }
 
@@ -1148,7 +1315,12 @@ function closeDialog() {
 }
 
 function startDialogChallenge({ topics, difficulty = 1, onSuccess, onFail }) {
-  const q = generateMathQuestion({ mode: state.gradeMode, preferredTopics: topics, difficulty });
+  const q = generateMathQuestion({
+    mode: state.gradeMode,
+    preferredTopics: topics,
+    focusTopic: state.focusTopic || 'all',
+    difficulty,
+  });
   activeDialogQuestion = q;
   dialogMathBox.classList.remove('hidden');
   mathFeedback.classList.add('hidden');
@@ -2111,6 +2283,7 @@ document.querySelectorAll('.tactic-btn[data-tactic]').forEach((btn) => {
     const q = generateMathQuestion({
       mode: state.gradeMode,
       preferredTopics: currentBattle.enemy.topics,
+      focusTopic: state.focusTopic || 'all',
       difficulty,
     });
     activeBattleQuestion = q;
@@ -2306,6 +2479,10 @@ function handleBattleVictory() {
   if (state.seals.every(Boolean)) {
     grantRelic('crownSeal');
   }
+  ensureDailyState();
+  state.daily.battlesWonToday += 1;
+  checkDailyQuestCompletion();
+  evaluateHeroTitle();
   audio.playSfx('coin', 0.6);
   audio.playSfx('powerUp', 0.5);
   overlayBattle.classList.add('hidden');
@@ -2472,6 +2649,20 @@ function openBag() {
 
 function openQuests() {
   activeModal = 'quests';
+  ensureDailyState();
+  const dqBox = document.getElementById('daily-quest-box');
+  if (dqBox) {
+    const dq = getDailyQuestSpec();
+    const cur = Math.min(dq.goal, dq.progress(state));
+    dqBox.className = `daily-quest-box ${state.daily.claimed ? 'done' : ''}`;
+    dqBox.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <strong>🎯 Desafio de Hoje (${state.daily.dateKey})</strong>
+        <span class="mini-badge">${state.daily.claimed ? '✅ Concluído!' : `${cur}/${dq.goal}`}</span>
+      </div>
+      <div>${dq.title} · <span style="color:#ffd15c">Prêmio: ${dq.rewardText}</span></div>
+    `;
+  }
   const quests = [
     { title: 'Cozinhar na Taverna "O Número de Ouro" (+3 HP Máx)', done: state.cookingDone > 0 },
     { title: 'Cortar tábuas na Serraria do Bosque (Oeste)', done: state.sawmillDone },
@@ -2524,7 +2715,7 @@ function openReport() {
 
 // --- LEADERBOARD & COLLEAGUE INSPECTION ---
 
-let leaderboardTab = 'geral'; // 'geral' | 'itens'
+let leaderboardTab = 'geral'; // 'geral' | 'itens' | 'turmas'
 
 async function openLeaderboard() {
   activeModal = 'leaderboard';
@@ -2535,10 +2726,13 @@ async function openLeaderboard() {
   const inspectBox = document.getElementById('colleague-inspect-box');
   const tabGeral = document.getElementById('tab-rank-geral');
   const tabItens = document.getElementById('tab-rank-itens');
-  if (tabGeral && tabItens) {
-    tabGeral.classList.toggle('active', leaderboardTab === 'geral');
-    tabItens.classList.toggle('active', leaderboardTab === 'itens');
-  }
+  const tabTurmas = document.getElementById('tab-rank-turmas');
+  const syncTabsUI = () => {
+    if (tabGeral) tabGeral.classList.toggle('active', leaderboardTab === 'geral');
+    if (tabItens) tabItens.classList.toggle('active', leaderboardTab === 'itens');
+    if (tabTurmas) tabTurmas.classList.toggle('active', leaderboardTab === 'turmas');
+  };
+  syncTabsUI();
   inspectBox.classList.add('hidden');
   listEl.innerHTML = '<div class="leader-row">Carregando Mural da Guilda...</div>';
   overlayLeaderboard.classList.remove('hidden');
@@ -2561,6 +2755,34 @@ async function openLeaderboard() {
   filterEl.value = turmas.includes(prevFilter) ? prevFilter : 'all';
 
   const renderRows = () => {
+    listEl.innerHTML = '';
+    inspectBox.classList.add('hidden');
+
+    if (leaderboardTab === 'turmas') {
+      const cup = CloudSync.computeClassCup(rows);
+      const myTurma = (state.player.turma || 'Geral').trim().toUpperCase();
+      cup.forEach((c, idx) => {
+        const isMine = c.turma.trim().toUpperCase() === myTurma;
+        const row = document.createElement('div');
+        row.className = `leader-row ${isMine ? 'is-me' : ''}`;
+        row.innerHTML = `
+          <div class="leader-left">
+            <span class="leader-rank">#${idx + 1}</span>
+            <div>
+              <strong>🏫 ${c.turma}</strong> <small style="color:#d6b67d">(${c.members} ${c.members === 1 ? 'aluno' : 'alunos'})</small><br>
+              <small style="color:#c7b8ac">Total: ${c.totalScore} pts · Relíquias: ${c.totalRelics} · Selos: ${c.totalSeals}</small>
+            </div>
+          </div>
+          <div class="leader-badges">
+            <span class="mini-badge" style="color:#ffe28a">⭐ ${c.avgScore} pts/aluno</span>
+            <span class="mini-badge" style="color:#9be8ad">🎯 ${c.accuracy}%</span>
+          </div>
+        `;
+        listEl.appendChild(row);
+      });
+      return;
+    }
+
     const chosenTurma = filterEl.value;
     const filtered = (chosenTurma === 'all' ? rows : rows.filter((r) => r.turma_label === chosenTurma)).slice();
     if (leaderboardTab === 'itens') {
@@ -2570,7 +2792,6 @@ async function openLeaderboard() {
     }
     const myCode = (state.player.studentCode || `${state.player.name}-${state.player.turma || 'GERAL'}`).toUpperCase().replace(/\s+/g, '-');
 
-    listEl.innerHTML = '';
     filtered.forEach((r, idx) => {
       const acc = r.answered > 0 ? Math.round((r.correct / r.answered) * 100) : 0;
       const cls = HERO_CLASSES[r.class_id] || HERO_CLASSES.adventurer;
@@ -2578,6 +2799,7 @@ async function openLeaderboard() {
       const gear = CloudSync.getGearSummary(r);
       const ringName = gear.ringKey && ITEMS_META[gear.ringKey] ? ITEMS_META[gear.ringKey].name : 'Sem Anel';
       const totalScore = CloudSync.computeScore(r);
+      const titleTag = gear.heroTitle ? `<span class="title-badge">${gear.heroTitle}</span>` : '';
 
       const row = document.createElement('div');
       row.className = `leader-row ${r.student_code === myCode ? 'is-me' : ''}`;
@@ -2594,7 +2816,7 @@ async function openLeaderboard() {
         : `
           <span class="mini-badge" style="color:#ffe28a">🏆 ${totalScore} pts</span>
           <span class="mini-badge">Selos ${r.seals_count}/3</span>
-          <span class="mini-badge power-badge">⚡ ${gear.gearPower}</span>
+          ${gear.bestStreak >= 3 ? `<span class="mini-badge" style="color:#ffb86b">🔥 x${gear.bestStreak}</span>` : `<span class="mini-badge power-badge">⚡ ${gear.gearPower}</span>`}
           <span class="mini-badge" style="color:#9be8ad">${acc}%</span>
         `;
 
@@ -2602,7 +2824,7 @@ async function openLeaderboard() {
         <div class="leader-left">
           <span class="leader-rank">#${idx + 1}</span>
           <div>
-            <strong>${r.hero_name}</strong> <small style="color:#d6b67d">(${r.turma_label})</small><br>
+            <strong>${r.hero_name}</strong> <small style="color:#d6b67d">(${r.turma_label})</small>${titleTag}<br>
             <small style="color:#c7b8ac">${cls.name} · Pet: ${pet.name} · ${leaderboardTab === 'itens' ? ringName : r.current_zone}</small>
           </div>
         </div>
@@ -2621,7 +2843,7 @@ async function openLeaderboard() {
         inspectBox.classList.remove('hidden');
         inspectBox.innerHTML = `
           <strong>🔎 Ficha de ${r.hero_name} (${r.turma_label}) · ⚡ ${gear.gearPower} Poder de Itens</strong>
-          <div>Classe: <strong>${cls.title}</strong> · Pet: <strong>${pet.name}</strong> · Local: <strong>${r.current_zone}</strong></div>
+          <div>Classe: <strong>${cls.title}</strong> · Pet: <strong>${pet.name}</strong> · Local: <strong>${r.current_zone}</strong>${gear.heroTitle ? ` · Título: <strong>${gear.heroTitle}</strong>` : ''}</div>
           <div>
             <span class="rarity-tag rarity-${swordMeta.rarity}">${RARITIES[swordMeta.rarity].label}</span> <strong>${swordMeta.name} (Nv.${gear.swordLevel})</strong> ·
             <span class="rarity-tag rarity-${shieldMeta.rarity}">${RARITIES[shieldMeta.rarity].label}</span> <strong>${shieldMeta.name} (Nv.${gear.shieldLevel})</strong> ·
@@ -2629,7 +2851,7 @@ async function openLeaderboard() {
             <strong>${gear.gold} Ouro</strong>
           </div>
           <div>Relíquias (${gear.relics.length}/${RELIC_KEYS.length}): ${relicLabels}</div>
-          <div>Desempenho: <strong>${r.correct}/${r.answered}</strong> acertos (${acc}%) · Chefes da Arena: <strong>${r.arena_wins || 0}</strong></div>
+          <div>Desempenho: <strong>${r.correct}/${r.answered}</strong> acertos (${acc}%) · Melhor Sequência: <strong>🔥 x${gear.bestStreak || 0}</strong> · Arena: <strong>${r.arena_wins || 0}</strong></div>
         `;
       };
       row.querySelector('.leader-badges').appendChild(inspBtn);
@@ -2637,18 +2859,22 @@ async function openLeaderboard() {
     });
   };
 
-  if (tabGeral && tabItens) {
+  if (tabGeral && tabItens && tabTurmas) {
     tabGeral.onclick = () => {
       leaderboardTab = 'geral';
-      tabGeral.classList.add('active');
-      tabItens.classList.remove('active');
+      syncTabsUI();
       audio.playSfx('tap', 0.35);
       renderRows();
     };
     tabItens.onclick = () => {
       leaderboardTab = 'itens';
-      tabItens.classList.add('active');
-      tabGeral.classList.remove('active');
+      syncTabsUI();
+      audio.playSfx('tap', 0.35);
+      renderRows();
+    };
+    tabTurmas.onclick = () => {
+      leaderboardTab = 'turmas';
+      syncTabsUI();
       audio.playSfx('tap', 0.35);
       renderRows();
     };
@@ -2798,6 +3024,14 @@ elGradeSelect.addEventListener('change', (e) => {
   saveState();
   audio.playSfx('tap', 0.4);
 });
+
+if (elFocusTopicSelect) {
+  elFocusTopicSelect.addEventListener('change', (e) => {
+    state.focusTopic = e.target.value;
+    saveState();
+    audio.playSfx('tap', 0.4);
+  });
+}
 
 document.getElementById('btn-splash-play').addEventListener('click', () => {
   audio.playSfx('click', 0.5);
@@ -2988,7 +3222,10 @@ function gameLoop(now) {
   requestAnimationFrame(gameLoop);
 }
 
+ensureDailyState();
+populateFocusTopicSelect();
 syncUnlockedRelics();
+evaluateHeroTitle();
 titleGradeSelect.value = state.gradeMode;
 heroNameInput.value = state.player.name || 'Aprendiz';
 heroTurmaInput.value = state.player.turma || '6º A';

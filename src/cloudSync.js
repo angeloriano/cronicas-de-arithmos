@@ -131,6 +131,9 @@ function getGearSummary(row) {
   const goldPower = Math.min(60, Math.floor(gold / 10) * 2);
   const gearPower = equipPower + bagPower + goldPower;
 
+  const bestStreak = (parsed && parsed.stats && parsed.stats.bestStreak) || 0;
+  const heroTitle = (parsed && parsed.stats && parsed.stats.titleLabel) || null;
+
   return {
     swordKey,
     shieldKey,
@@ -141,6 +144,8 @@ function getGearSummary(row) {
     gold,
     gearPower,
     bestRarity,
+    bestStreak,
+    heroTitle,
   };
 }
 
@@ -151,6 +156,40 @@ function computeGearPower(row) {
 function computeScore(row) {
   const gp = computeGearPower(row);
   return (row.seals_count || 0) * 100 + (row.arena_wins || 0) * 40 + (row.correct || 0) * 5 + Math.round(gp * 0.3);
+}
+
+function computeClassCup(rows) {
+  const groups = new Map();
+  for (const row of rows || []) {
+    const turma = (row.turma_label || 'Geral').trim() || 'Geral';
+    if (!groups.has(turma)) {
+      groups.set(turma, {
+        turma,
+        members: 0,
+        totalScore: 0,
+        totalSeals: 0,
+        totalAnswered: 0,
+        totalCorrect: 0,
+        totalRelics: 0,
+      });
+    }
+    const g = groups.get(turma);
+    const gear = getGearSummary(row);
+    g.members += 1;
+    g.totalScore += computeScore(row);
+    g.totalSeals += row.seals_count || 0;
+    g.totalAnswered += row.answered || 0;
+    g.totalCorrect += row.correct || 0;
+    g.totalRelics += gear.relics.length;
+  }
+  const cup = [];
+  for (const g of groups.values()) {
+    const avgScore = g.members > 0 ? Math.round(g.totalScore / g.members) : 0;
+    const accuracy = g.totalAnswered > 0 ? Math.round((g.totalCorrect / g.totalAnswered) * 100) : 0;
+    cup.push({ ...g, avgScore, accuracy });
+  }
+  cup.sort((a, b) => (b.avgScore - a.avgScore) || (b.totalScore - a.totalScore));
+  return cup;
 }
 
 function buildStudentPayload(state, zoneName) {
@@ -217,7 +256,7 @@ async function fetchLeaderboard() {
   if (cfg.url && cfg.anonKey) {
     try {
       const res = await fetch(
-        `${cfg.url}/rest/v1/rpg_students?select=student_code,hero_name,turma_label,grade_mode,class_id,pet_id,current_zone,sword_level,shield_level,ring,gold,seals_count,arena_wins,answered,correct,save_json,updated_at&limit=100`,
+        `${cfg.url}/rest/v1/rpg_students?select=student_code,hero_name,turma_label,grade_mode,class_id,pet_id,current_zone,sword_level,shield_level,ring,gold,seals_count,arena_wins,answered,correct,save_json,updated_at&limit=500`,
         { headers: buildHeaders(cfg.anonKey) }
       );
       if (res.ok) {
@@ -263,6 +302,7 @@ ns.CloudSync = {
   isCloudConfigured,
   computeScore,
   computeGearPower,
+  computeClassCup,
   getGearSummary,
   getSwordKey,
   getShieldKey,

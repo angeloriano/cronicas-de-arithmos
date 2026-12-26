@@ -556,7 +556,10 @@ const POOL_BY_MODE = {
   misto_em: ['funcao_afim', 'quadratica', 'pa', 'trigonometria', 'pg', 'combinatoria', 'probabilidade', 'logaritmo', 'matrizes', 'geo_analitica', 'estatistica'],
 };
 
-function generateMathQuestion({ mode = 'misto', preferredTopics = null, difficulty = 1 } = {}) {
+function generateMathQuestion({ mode = 'misto', preferredTopics = null, focusTopic = 'all', difficulty = 1 } = {}) {
+  if (focusTopic && focusTopic !== 'all' && GENERATORS[focusTopic]) {
+    return GENERATORS[focusTopic](difficulty);
+  }
   const modePool = POOL_BY_MODE[mode] || POOL_BY_MODE.misto;
   let topic;
   if (preferredTopics && preferredTopics.length > 0) {

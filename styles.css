@@ -127,6 +127,8 @@ html, body {
 .stat-def { color: #7cc4ff; }
 .stat-gold { color: #ffd65c; }
 .stat-seals { color: #a8ff9e; border-color: #488e4d; }
+.stat-streak { color: #ffb86b; border-color: #9e5f2b; }
+.field-hint { font-size: 11px; color: #c7b8ac; }
 
 .grade-select-wrap {
   display: flex;
@@ -856,6 +858,31 @@ body.modal-open #touch-controls { display: none !important; }
 [data-rarity="lendario"] { border-color: #e09112 !important; box-shadow: 0 0 10px rgba(255, 190, 59, 0.22); }
 
 .quests-list { display: flex; flex-direction: column; gap: 8px; }
+.daily-quest-box {
+  background: linear-gradient(90deg, #2b2238 0%, #23192c 100%);
+  border: 2px solid #ffd15c;
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 13px;
+}
+.daily-quest-box.done {
+  border-color: #48b863;
+  background: linear-gradient(90deg, #1b2e22 0%, #17231b 100%);
+}
+.title-badge {
+  display: inline-block;
+  background: #352546;
+  border: 1px solid #b58cff;
+  color: #edd8ff;
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  margin-left: 4px;
+}
 .quest-item {
   background: #1b151a;
   border: 1px solid #5c4952;
@@ -1009,11 +1036,11 @@ body.modal-open #touch-controls { display: none !important; }
     padding: 6px 8px;
     min-height: 38px;
   }
-  #grade-select {
+  #grade-select, #focus-topic-select {
     font-size: 13px;
     min-height: 34px;
     padding: 3px 6px;
-    max-width: 120px;
+    max-width: 118px;
   }
   .hud-right .pixel-btn .btn-label { display: none; }
   .hud-right .pixel-btn {
