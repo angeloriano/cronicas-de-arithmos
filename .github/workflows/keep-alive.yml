@@ -1,0 +1,24 @@
+name: Keep Game and Supabase Alive
+
+on:
+  schedule:
+    # Runs every 2 days at 12:17 UTC (~09:17 BRT) so Supabase Free Tier never hits the 7-day pause limit
+    - cron: '17 12 */2 * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Arithmos Web App (GitHub Pages)
+        run: |
+          code=$(curl -fsS --retry 3 --max-time 20 -o /dev/null -w "%{http_code}" "https://angeloriano.github.io/cronicas-de-arithmos/")
+          echo "GitHub Pages responded with HTTP $code"
+
+      - name: Ping Supabase Postgres (Keep-Alive Query)
+        run: |
+          code=$(curl -fsS --retry 3 --max-time 20 -o /tmp/sb_ping.json -w "%{http_code}" \
+            -H "apikey: sb_publishable_3GojZkX4Z4SLEGINpNl8PQ_9Rs7dAi1" \
+            "https://yysfbzwdgijkiuhfnece.supabase.co/rest/v1/rpg_students?select=student_code&limit=1")
+          echo "Supabase REST responded with HTTP $code"
+          test "$code" = "200"
