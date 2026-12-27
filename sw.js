@@ -1,13 +1,13 @@
-const CACHE_NAME = 'arithmos-pwa-v8';
+const CACHE_NAME = 'arithmos-pwa-v9';
 const CORE_SHELL = [
   './',
   './index.html',
-  './styles.css?v=8',
-  './src/mathEngine.js?v=8',
-  './src/assets.js?v=8',
-  './src/world.js?v=8',
-  './src/cloudSync.js?v=8',
-  './src/game.js?v=8',
+  './styles.css?v=9',
+  './src/mathEngine.js?v=9',
+  './src/assets.js?v=9',
+  './src/world.js?v=9',
+  './src/cloudSync.js?v=9',
+  './src/game.js?v=9',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',

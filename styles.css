@@ -891,6 +891,7 @@ body.modal-open #touch-controls { display: none !important; }
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
   font-size: 13px;
 }
 .quest-item.done { border-color: #48b863; color: #b7f5c4; }
@@ -1036,18 +1037,25 @@ body.modal-open #touch-controls { display: none !important; }
     padding: 6px 8px;
     min-height: 38px;
   }
+  .hud-right {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    justify-content: flex-start;
+    gap: 4px;
+  }
   #grade-select, #focus-topic-select {
-    font-size: 13px;
-    min-height: 34px;
+    font-size: 12px;
+    min-height: 32px;
     padding: 3px 6px;
-    max-width: 118px;
+    max-width: 150px;
+    flex: 1 1 110px;
   }
   .hud-right .pixel-btn .btn-label { display: none; }
   .hud-right .pixel-btn {
-    padding: 6px 9px;
-    min-width: 36px;
-    min-height: 34px;
-    font-size: 14px;
+    padding: 5px 8px;
+    min-width: 34px;
+    min-height: 32px;
+    font-size: 13.5px;
   }
 
   #quest-banner {
